@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ komunitas.nama_komunitas }} - Chat Alumni{% endblock %}
+
+{% block content %}
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body { overflow: hidden; }
+
+    .chat-wrapper {
+        max-width: 1000px;
+        margin: 20px auto;
+        height: calc(100vh - 112px);
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    .chat-header {
+        padding: 14px 22px;
+        background: #2563eb;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        background: rgba(255,255,255,0.2);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px;
+    }
+    .header-title { font-size: 15px; font-weight: 700; }
+    .header-sub {
+        font-size: 11px; opacity: 0.8;
+        display: flex; align-items: center; gap: 5px; margin-top: 2px;
+    }
+    .dot-online {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: #4ade80; display: inline-block;
+    }
+    .btn-back {
+        color: white; text-decoration: none; font-size: 13px;
+        display: flex; align-items: center; gap: 5px;
+        background: rgba(255,255,255,0.15);
+        padding: 7px 12px; border-radius: 8px;
+        transition: .2s;
+    }
+    .btn-back:hover { background: rgba(255,255,255,0.25); color: white; }
+
+    /* ── CHAT AREA ── */
+    .chat-area {
+        flex: 1;
+        padding: 16px 20px;
+        overflow-y: auto;
+        background: #eef2f7;
+        background-image: radial-gradient(circle, #d1d9e6 1px, transparent 1px);
+        background-size: 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .chat-area::-webkit-scrollbar { width: 5px; }
+    .chat-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+    /* ── DATE DIVIDER ── */
+    .date-divider { text-align: center; margin: 10px 0; }
+    .date-divider span {
+        background: rgba(255,255,255,0.9);
+        padding: 5px 14px; border-radius: 999px;
+        font-size: 11px; color: #64748b;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* ── MESSAGE ROW ── */
+    .msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        position: relative;
+    }
+    .msg-row.me { flex-direction: row-reverse; }
+
+    /* ── AVATAR ── */
+    .msg-avatar {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: #fff; font-size: 11px; font-weight: 700;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; margin-bottom: 4px;
+        text-transform: uppercase;
+    }
+    .msg-row.me .msg-avatar {
+        background: linear-gradient(135deg, #2563eb, #3b82f6);
+    }
+
+    /* ── MSG BODY ── */
+    .msg-body { display: flex; flex-direction: column; max-width: 72%; }
+    .msg-row.me .msg-body { align-items: flex-end; }
+
+    .sender-name {
+        font-size: 11px; font-weight: 700; color: #64748b;
+        margin-bottom: 3px; margin-left: 2px;
+    }
+
+    /* ── BUBBLE WRAP ── */
+    .bubble-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .msg-row.me .bubble-wrap { flex-direction: row-reverse; }
+
+    /* ── BUBBLE ── */
+    .bubble {
+        padding: 10px 14px;
+        border-radius: 18px;
+        font-size: 14px;
+        line-height: 1.55;
+        word-break: break-word;
+    }
+    .msg-row:not(.me) .bubble {
+        background: #fff;
+        color: #1e293b;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .msg-row.me .bubble {
+        background: #2563eb;
+        color: white;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+    }
+
+    /* ── TIMESTAMP ── */
+    .msg-time {
+        font-size: 10px; color: #94a3b8;
+        margin-top: 3px;
+        display: flex; align-items: center; gap: 3px;
+    }
+    .msg-row.me .msg-time { justify-content: flex-end; }
+    .check-blue { color: #93c5fd; font-size: 12px; }
+
+    /* ── TOMBOL HAPUS ──
+       Tersembunyi default, muncul saat hover .msg-row */
+    .btn-delete-msg {
+        width: 28px; height: 28px;
+        border: none; border-radius: 8px;
+        background: #fff;
+        color: #94a3b8;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px;
+        transition: all .2s;
+        opacity: 0;
+        flex-shrink: 0;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .msg-row:hover .btn-delete-msg { opacity: 1; }
+    .btn-delete-msg:hover { background: #fee2e2; color: #dc2626; }
+
+    /* ── CONTEXT MENU (klik kanan) ── */
+    .ctx-menu {
+        position: fixed;
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+        padding: 6px;
+        min-width: 175px;
+        z-index: 99999;   /* di atas navbar */
+        display: none;
+        border: 1px solid #e2e8f0;
+    }
+    .ctx-menu.show { display: block; }
+    .ctx-item {
+        display: flex; align-items: center; gap: 10px;
+        width: 100%; border: none; background: none;
+        padding: 10px 12px; border-radius: 10px;
+        cursor: pointer; font-size: 13px;
+        color: #1e293b; text-align: left;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: .15s;
+    }
+    .ctx-item:hover { background: #f8fafc; }
+    .ctx-item.danger { color: #dc2626; }
+    .ctx-item.danger:hover { background: #fee2e2; }
+    .ctx-divider { height: 1px; background: #e2e8f0; margin: 4px 0; }
+
+    /* ── INPUT AREA ── */
+    .input-area {
+        padding: 14px 16px;
+        background: #fff;
+        border-top: 1px solid #e2e8f0;
+        flex-shrink: 0;
+    }
+    .input-wrap {
+        display: flex; align-items: center; gap: 8px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        padding: 6px 8px 6px 14px;
+        border: 1px solid #e2e8f0;
+        transition: .2s;
+    }
+    .input-wrap:focus-within {
+        border-color: #2563eb;
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    .input-wrap input {
+        flex: 1; border: none; background: transparent;
+        font-size: 14px; outline: none;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .btn-emoji, .btn-attach {
+        background: none; border: none; font-size: 18px;
+        cursor: pointer; color: #94a3b8;
+        padding: 6px; border-radius: 8px; transition: .2s;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .btn-emoji:hover, .btn-attach:hover { background: #e2e8f0; color: #64748b; }
+    .btn-send {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: #2563eb; border: none; color: #fff;
+        cursor: pointer; display: flex; align-items: center;
+        justify-content: center; font-size: 15px;
+        transition: .2s; flex-shrink: 0;
+    }
+    .btn-send:hover { background: #1d4ed8; transform: scale(1.05); }
+
+    .file-preview {
+        font-size: 11px; color: #2563eb;
+        margin-top: 5px; padding-left: 14px;
+        display: none; align-items: center; gap: 6px;
+    }
+    .file-preview .rm { color: #dc2626; cursor: pointer; }
+
+    /* ── EMPTY STATE ── */
+    .empty-chat { text-align: center; margin-top: 60px; color: #64748b; }
+
+    /* ── ANIMASI HAPUS ── */
+    .msg-deleting {
+        opacity: 0 !important;
+        transform: scale(0.92) !important;
+        transition: all .25s ease !important;
+    }
+</style>
+
+<!-- CHAT WRAPPER -->
+<div class="chat-wrapper">
+
+    <!-- HEADER -->
+    <div class="chat-header">
+        <div class="header-left">
+            <div class="header-icon"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="header-title">{{ komunitas.nama_komunitas }}</div>
+                <div class="header-sub">
+                    <span class="dot-online"></span> Alumni Online
+                </div>
+            </div>
+        </div>
+        <a href="{{ url_for('komunitas') }}" class="btn-back">
+            <i class="bi bi-chevron-left"></i> Kembali
+        </a>
+    </div>
+
+    <!-- CHAT AREA -->
+    <div class="chat-area" id="chatBox">
+        {% if pesan_list %}
+            {% for p in pesan_list %}
+                {% set current_date = p.tanggal_kirim.strftime('%d %B %Y') %}
+                {% if loop.first or current_date != pesan_list[loop.index0 - 1].tanggal_kirim.strftime('%d %B %Y') %}
+                    <div class="date-divider"><span>{{ current_date }}</span></div>
+                {% endif %}
+
+                <div class="msg-row {% if p.id_pengguna == session['user_id'] %}me{% endif %}"
+                     id="msg-{{ p.id }}">
+
+                    <!-- Avatar inisial -->
+                    <div class="msg-avatar">{{ p.pengguna.nama_lengkap[:2] }}</div>
+
+                    <div class="msg-body">
+                        <!-- Nama pengirim (hanya untuk pesan orang lain) -->
+                        {% if p.id_pengguna != session['user_id'] %}
+                            <span class="sender-name">{{ p.pengguna.nama_lengkap }}</span>
+                        {% endif %}
+
+                        <div class="bubble-wrap">
+                            <!-- BUBBLE -->
+                            <div class="bubble"
+                                 oncontextmenu="showCtx(event, {{ p.id }}, {{ 'true' if p.id_pengguna == session['user_id'] else 'false' }})">
+                                {% if p.gambar %}
+                                    <div style="margin-bottom: 8px;">
+                                        <a href="{{ url_for('static', filename='uploads/chat/' + p.gambar) }}" target="_blank">
+                                            <img src="{{ url_for('static', filename='uploads/chat/' + p.gambar) }}"
+                                                 style="max-width:100%; border-radius:10px; display:block;">
+                                        </a>
+                                    </div>
+                                {% endif %}
+                                {% if p.isi_pesan %}{{ p.isi_pesan }}{% endif %}
+                            </div>
+
+                            <!-- TOMBOL HAPUS (hover) — hanya pesan sendiri -->
+                            {% if p.id_pengguna == session['user_id'] %}
+                                <button class="btn-delete-msg"
+                                        onclick="hapusPesan({{ p.id }}, '{{ url_for('hapus_pesan_komunitas', pesan_id=p.id) }}')"
+                                        title="Hapus pesan">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        <!-- Waktu + centang -->
+                        <div class="msg-time">
+                            {{ p.tanggal_kirim.strftime('%H:%M') if p.tanggal_kirim else '' }}
+                            {% if p.id_pengguna == session['user_id'] %}
+                                <span class="check-blue"><i class="bi bi-check2-all"></i></span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-chat">
+                <i class="bi bi-chat-dots" style="font-size:48px; opacity:.3; display:block; margin-bottom:10px;"></i>
+                <p>Belum ada percakapan. Mulai sapa alumni lainnya!</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- INPUT AREA -->
+    <div class="input-area">
+        <form method="POST"
+              action="{{ url_for('kirim_pesan', komunitas_id=komunitas.id) }}"
+              id="chatForm"
+              enctype="multipart/form-data">
+            <div class="input-wrap">
+                <button type="button" class="btn-emoji">
+                    <i class="bi bi-emoji-smile"></i>
+                </button>
+                <input type="text" name="pesan" id="pesanInput"
+                       placeholder="Tulis pesan..." autocomplete="off">
+                <label class="btn-attach" style="cursor:pointer; margin:0;">
+                    <i class="bi bi-paperclip"></i>
+                    <input type="file" name="gambar" id="gambarInput"
+                           accept="image/*" style="display:none;"
+                           onchange="previewGambar(this)">
+                </label>
+                <button type="submit" class="btn-send">
+                    <i class="bi bi-send-fill" style="font-size:14px; margin-left:2px;"></i>
+                </button>
+            </div>
+            <div id="filePreview" class="file-preview">
+                <i class="bi bi-image"></i>
+                <span id="fileName"></span>
+                <span class="rm" onclick="clearGambar()">✕ hapus</span>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<!-- ── CONTEXT MENU (klik kanan pada bubble) ── -->
+<div id="deleteConfirmModal" class="modal-teks" style="display:none; align-items:center; justify-content:center; position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.4); backdrop-filter:blur(4px);">
+    <div class="modal-box" style="width:100%; max-width:320px; background:#fff; border-radius:20px; padding:24px; text-align:center; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+        <div style="width:50px; height:50px; background:#fef2f2; color:#ef4444; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:24px;">
+            <i class="bi bi-trash3-fill"></i>
+        </div>
+        <h3 style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:8px;">Hapus Pesan?</h3>
+        <p style="font-size:13px; color:#64748b; margin-bottom:20px; line-height:1.5;">Pesan ini akan dihapus secara permanen dari percakapan.</p>
+        
+        <div style="display:flex; gap:10px;">
+            <button type="button" onclick="tutupKonfirmasi()" style="flex:1; background:#f1f5f9; border:none; padding:10px; border-radius:10px; font-size:13px; font-weight:600; color:#475569; cursor:pointer;">Batal</button>
+            <button type="button" id="btnConfirmDelete" style="flex:1; background:#dc2626; border:none; padding:10px; border-radius:10px; font-size:13px; font-weight:600; color:#fff; cursor:pointer;">Hapus</button>
+        </div>
+    </div>
+</div>
+<script>
+const chatBox    = document.getElementById('chatBox');
+const chatForm   = document.getElementById('chatForm');
+const pesanInput = document.getElementById('pesanInput');
+const gambarInput= document.getElementById('gambarInput');
+
+/* ── Scroll ke bawah saat load ── */
+window.addEventListener('load', () => { chatBox.scrollTop = chatBox.scrollHeight; });
+
+/* ── Kirim dengan Enter ── */
+pesanInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        if (pesanInput.value.trim() !== '' || gambarInput.files.length > 0) {
+            chatForm.submit();
+        } else {
+            e.preventDefault();
+        }
+    }
+});
+
+/* ── Auto refresh setiap 10 detik (hanya jika idle) ── */
+setInterval(function() {
+    const idle = pesanInput.value.trim() === '' &&
+                 gambarInput.files.length === 0 &&
+                 !document.getElementById('ctxMenu').classList.contains('show');
+    if (idle) location.reload();
+}, 10000);
+
+/* ── Preview gambar ── */
+function previewGambar(input) {
+    if (input.files && input.files[0]) {
+        document.getElementById('filePreview').style.display = 'flex';
+        document.getElementById('fileName').textContent = input.files[0].name;
+        pesanInput.placeholder = 'Tambahkan keterangan atau langsung kirim...';
+    }
+}
+function clearGambar() {
+    gambarInput.value = '';
+    document.getElementById('filePreview').style.display = 'none';
+    pesanInput.placeholder = 'Tulis pesan...';
+}
+
+let pendingDeleteAction = null;
+
+function bukaKonfirmasi(callback) {
+    pendingDeleteAction = callback;
+    document.getElementById('deleteConfirmModal').style.display = 'flex';
+}
+
+function tutupKonfirmasi() {
+    document.getElementById('deleteConfirmModal').style.display = 'none';
+}
+
+document.getElementById('btnConfirmDelete').addEventListener('click', function() {
+    if (pendingDeleteAction) pendingDeleteAction();
+    tutupKonfirmasi();
+});
+function _kirimHapus(id, url) {
+    const row = document.getElementById('msg-' + id);
+
+    if (row) {
+        row.classList.add('msg-deleting');
+    }
+
+    setTimeout(function() {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+
+        document.body.appendChild(form);
+        form.submit();
+    }, 250);
+}
+/* ════════════════════════════════════
+   HAPUS PESAN — tombol hover
+   ════════════════════════════════════ */
+function hapusPesan(id, url) {
+    // Tampilan pop-up bawaan sistem browser
+    if (confirm('Apakah Anda yakin ingin menghapus pesan ini?')) {
+        _kirimHapus(id, url);
+    }
+}
+
+function ctxHapus() {
+    closeCtx();
+    // Tampilan pop-up bawaan sistem browser
+    if (confirm('Apakah Anda yakin ingin menghapus pesan ini?')) {
+        _kirimHapus(_ctxId, _ctxUrl);
+    }
+}
+
+let actionHapus = null;
+
+function bukaKonfirmasi(callback) {
+    actionHapus = callback;
+    document.getElementById('deleteConfirmModal').style.display = 'flex';
+}
+
+function tutupKonfirmasi() {
+    document.getElementById('deleteConfirmModal').style.display = 'none';
+}
+
+// Event untuk tombol hapus di modal
+document.getElementById('btnConfirmDelete').onclick = function() {
+    if (actionHapus) actionHapus();
+    tutupKonfirmasi();
+};
+
+// Update fungsi hapusPesan dan ctxHapus agar memanggil fungsi di atas:
+function hapusPesan(id, url) {
+    bukaKonfirmasi(() => { _kirimHapus(id, url); });
+}
+
+function ctxHapus() {
+    closeCtx();
+    bukaKonfirmasi(() => { _kirimHapus(_ctxId, _ctxUrl); });
+}
+/* ════════════════════════════════════
+   CONTEXT MENU — klik kanan bubble
+   ════════════════════════════════════ */
+let _ctxId  = null;
+let _ctxUrl = null;
+let _ctxTxt = '';
+
+function showCtx(e, id, isMe) {
+    e.preventDefault();
+    _ctxId = id;
+
+    /* Simpan teks bubble untuk fitur salin */
+    const row = document.getElementById('msg-' + id);
+    _ctxTxt = row ? (row.querySelector('.bubble').innerText || '') : '';
+
+    _ctxUrl = "{{ url_for('hapus_pesan_komunitas', pesan_id=0) }}".replace('0', id);
+
+    /* Tampilkan / sembunyikan tombol hapus berdasar kepemilikan */
+    document.getElementById('ctxHapusBtn').style.display = isMe ? 'flex' : 'none';
+
+    /* Posisi menu — hindari keluar layar */
+    const menu = document.getElementById('ctxMenu');
+    menu.style.left = Math.min(e.clientX, window.innerWidth  - 190) + 'px';
+    menu.style.top  = Math.min(e.clientY, window.innerHeight - 130) + 'px';
+    menu.classList.add('show');
+}
+
+function ctxSalin() {
+    closeCtx();
+    navigator.clipboard.writeText(_ctxTxt).catch(() => {});
+}
+
+function ctxHapus() {
+    closeCtx();
+    if (!confirm('Hapus pesan ini?')) return;
+    _kirimHapus(_ctxId, _ctxUrl);
+}
+
+function closeCtx() {
+    document.getElementById('ctxMenu').classList.remove('show');
+}
+
+/* Tutup context menu jika klik di luar */
+document.addEventListener('click', function(e) {
+    if (!document.getElementById('ctxMenu').contains(e.target)) closeCtx();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeCtx();
+});
+</script>
+
+{% endblock %}

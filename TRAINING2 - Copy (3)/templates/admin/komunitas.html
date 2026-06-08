@@ -1,0 +1,193 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Kelola Komunitas{% endblock %}
+{% block page_title %}Kelola Komunitas{% endblock %}
+
+{% set active_page = 'komunitas' %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div class="card-title">Manajemen Komunitas</div>
+    <button class="btn btn-primary" onclick="openModal('modal-tambah-komunitas')">
+      + Tambah Komunitas
+    </button>
+  </div>
+  
+  <table>
+    <thead>
+      <tr>
+        <th>Nama Komunitas</th>
+        <th>Anggota/Pesan</th>
+        <th>Tanggal Dibuat</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if komunitas_list|length == 0 %}
+      <tr>
+        <td colspan="4" style="text-align:center;padding:40px">
+          <div style="font-size:40px;margin-bottom:10px">📭</div>
+          <div style="font-weight:700;font-size:15px">Belum ada komunitas</div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-tambah-komunitas')" style="margin-top:10px">
+            Buat Sekarang
+          </button>
+        </td>
+      </tr>
+      {% else %}
+        {% for k in komunitas_list %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div style="width:36px;height:36px;border-radius:9px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:18px;">
+                👥
+              </div>
+              <div>
+                <div class="u-name" style="font-weight:700">{{ k.nama_komunitas }}</div>
+                <div class="u-email" style="font-size:12px; color:var(--text-muted)">{{ k.deskripsi or 'Tanpa deskripsi' }}</div>
+              </div>
+            </div>
+          </td>
+          
+          <td style="font-weight:600">{{ k.pesan|length }} Pesan</td>
+          
+          <td>{{ k.tanggal_buat.strftime('%d %b %Y') if k.tanggal_buat else '-' }}</td>
+
+          <td>
+            <div class="action-group" style="display: flex; gap: 8px;">
+              <!-- Tombol Edit -->
+              <button type="button" class="btn btn-outline btn-sm" 
+                      onclick="bukaModalEdit({{ k.id }}, '{{ k.nama_komunitas|e }}', '{{ k.deskripsi|e if k.deskripsi else '' }}')">
+                ✏️
+              </button>
+              
+              <!-- Perbaikan: Mengganti form submit langsung menjadi pemicu modal hapus buatan via JavaScript -->
+              <button type="button" class="btn btn-danger btn-sm" 
+                      onclick="bukaModalHapus({{ k.id }}, '{{ k.nama_komunitas|e }}')">
+                🗑
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block modals %}
+
+<!-- Tambah Komunitas -->
+<div class="modal-overlay" id="modal-tambah-komunitas">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-tambah-komunitas')">✕</button>
+
+    <form method="POST" action="{{ url_for('buat_komunitas') }}">
+      <div class="modal-title">Tambah Komunitas</div>
+      <div class="modal-sub">Buat komunitas baru di platform JobScamAI.</div>
+
+      <div class="form-group">
+        <label class="form-label">Nama Komunitas</label>
+        <input name="nama" class="form-input" type="text" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deskripsi</label>
+        <input name="deskripsi" class="form-input" type="text">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-tambah-komunitas')">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-primary">
+          Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Komunitas -->
+<div class="modal-overlay" id="modal-edit-komunitas">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-edit-komunitas')">✕</button>
+
+    <form method="POST" id="formEditKomunitas" action="">
+      <div class="modal-title">Edit Komunitas</div>
+      <div class="modal-sub">Ubah informasi komunitas yang dipilih.</div>
+
+      <div class="form-group">
+        <label class="form-label">Nama Komunitas</label>
+        <input id="editNama" name="nama" class="form-input" type="text" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deskripsi</label>
+        <input id="editDeskripsi" name="deskripsi" class="form-input" type="text">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-komunitas')">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-primary">
+          Simpan Perubahan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- BARU: Modal Hapus Komunitas Custom (Tidak menggunakan alert bawaan browser) -->
+<!-- Modal Hapus Komunitas Custom (Tampilan Tombol Diperbaiki) -->
+<div class="modal-overlay" id="modal-hapus-komunitas">
+  <div class="modal" style="max-width: 400px; text-align: center; padding: 35px 24px;">
+    <button class="modal-close" onclick="closeModal('modal-hapus-komunitas')">✕</button>
+    
+    <div style="font-size: 48px; margin-bottom: 15px;">🗑️</div>
+    <div class="modal-title" style="margin-bottom: 8px; font-weight: 700;">Hapus Komunitas?</div>
+    <div class="modal-sub" style="margin-bottom: 28px; font-size: 14px; line-height: 1.5; color: #6c757d;">
+      Apakah Anda yakin ingin menghapus komunitas <strong id="namaKomunitasHapus" style="color: #212529;"></strong>? Semua pesan di dalamnya akan hilang permanen.
+    </div>
+
+    <form method="POST" id="formHapusKomunitas" action="">
+      <!-- Perbaikan pada container tombol: justify-content center dengan lebar tombol yang pas -->
+      <div class="modal-actions" style="display: flex; justify-content: center; gap: 12px; border-top: none; padding: 0;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-hapus-komunitas')" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; height: 40px;">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-danger" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; background-color: #dc3545; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; cursor: pointer;">
+          Ya, Hapus
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Logika JavaScript untuk Edit dan Hapus -->
+<script>
+// Fungsi untuk memicu modal Edit
+function bukaModalEdit(id, nama, deskripsi) {
+  document.getElementById('formEditKomunitas').action = '/admin/komunitas/edit/' + id;
+  document.getElementById('editNama').value = nama;
+  document.getElementById('editDeskripsi').value = deskripsi;
+  openModal('modal-edit-komunitas');
+}
+
+// BARU: Fungsi untuk memicu modal Hapus khusus
+function bukaModalHapus(id, nama) {
+  // Mengarahkan tujuan form submit secara dinamis ke url hapus Flask
+  document.getElementById('formHapusKomunitas').action = '/admin/komunitas/hapus/' + id;
+  // Menampilkan nama komunitas yang dipilih di dalam teks konfirmasi
+  document.getElementById('namaKomunitasHapus').textContent = nama;
+  // Membuka modal hapus
+  openModal('modal-hapus-komunitas');
+}
+</script>
+
+{% endblock %}

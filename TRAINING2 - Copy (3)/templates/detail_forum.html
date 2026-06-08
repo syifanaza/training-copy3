@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ post.judul_topik }} - Detail Diskusi{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-soft: #eff6ff;
+        --border: #e2e8f0;
+        --text: #1e293b;
+        --muted: #64748b;
+    }
+
+    .forum-container {
+        max-width: 780px;
+        margin: 28px auto;
+        padding: 0 16px;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 18px;
+        transition: .2s;
+    }
+    .back-link:hover { color: var(--primary); }
+
+    .card {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        padding: 24px;
+        margin-bottom: 16px;
+    }
+
+    /* POST */
+    .post-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .avatar {
+        width: 38px; height: 38px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 15px;
+        flex-shrink: 0;
+    }
+    .post-meta-name {
+        font-size: 14px; font-weight: 700; color: var(--text);
+    }
+    .post-meta-date {
+        font-size: 12px; color: var(--muted);
+    }
+
+    .post-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 12px;
+        line-height: 1.35;
+    }
+
+    .post-content {
+        font-size: 14px;
+        color: #334155;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        margin-bottom: 18px;
+    }
+
+    .post-stats {
+        display: flex;
+        gap: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 12px;
+        color: var(--muted);
+    }
+    .post-stats span { display: flex; align-items: center; gap: 5px; }
+
+    /* FORM KOMENTAR */
+    .section-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: var(--text);
+    }
+
+    textarea {
+        width: 100%;
+        min-height: 90px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 13px;
+        resize: vertical;
+        transition: .2s;
+        background: #f8fafc;
+        color: var(--text);
+    }
+    textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: #fff;
+        box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .btn-kirim {
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        padding: 9px 20px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        margin-top: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: .2s;
+    }
+    .btn-kirim:hover { background: #1d4ed8; transform: translateY(-1px); }
+
+    /* KOMENTAR */
+    .comments-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .comment-item {
+        padding: 14px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .comment-item:last-child { border-bottom: none; }
+
+    .comment-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .avatar-sm {
+        width: 28px; height: 28px;
+        background: #f1f5f9;
+        border-radius: 7px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 11px; font-weight: 700; color: #475569;
+        flex-shrink: 0;
+    }
+    .comment-name {
+        font-size: 13px; font-weight: 700; color: var(--text);
+    }
+    .comment-date {
+        font-size: 11px; color: var(--muted); margin-left: 6px;
+    }
+    .comment-body {
+        font-size: 13px;
+        color: #475569;
+        line-height: 1.6;
+        padding-left: 36px;
+    }
+
+    .no-comment {
+        text-align: center;
+        padding: 32px 0;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .no-comment i { display: block; font-size: 28px; margin-bottom: 8px; color: #cbd5e1; }
+
+    .lampiran-box{
+    margin-bottom:18px;
+    padding:12px 14px;
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+
+    display:flex;
+    align-items:center;
+    gap:8px;
+
+    font-size:13px;
+}
+
+.lampiran-box a{
+    color:#2563eb;
+    text-decoration:none;
+    font-weight:600;
+}
+
+.lampiran-box a:hover{
+    text-decoration:underline;
+}
+.lampiran-box{
+    margin-bottom:18px;
+}
+
+.forum-image{
+    margin-top:15px;
+    text-align:center;
+}
+
+.forum-image img{
+    max-width:100%;
+    max-height:350px;
+    width:auto;
+    height:auto;
+    object-fit:contain;
+    border-radius:12px;
+}
+
+.forum-image img:hover{
+    transform:scale(1.02);
+}
+.image-modal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,.85);
+    z-index:9999;
+    justify-content:center;
+    align-items:center;
+}
+</style>
+
+<div class="forum-container">
+
+    <a href="{{ url_for('forum') }}" class="back-link">
+        <i class="bi bi-arrow-left"></i> Kembali ke Forum
+    </a>
+
+    <!-- POST UTAMA -->
+    <article class="card">
+        <div class="post-header">
+            <div class="avatar">{{ post.penulis.nama_lengkap[0]|upper if post.penulis else 'U' }}</div>
+            <div>
+                <div class="post-meta-name">{{ post.penulis.nama_lengkap if post.penulis else 'Anonim' }}</div>
+                <div class="post-meta-date">{{ post.tanggal_post.strftime('%d %b %Y') }}</div>
+            </div>
+        </div>
+
+       <h1 class="post-title">{{ post.judul_topik }}</h1>
+        <div class="post-content">
+            {{ post.isi_konten }}
+        </div>
+
+       {% if post.gambar_lampiran %}
+        <div class="forum-image">
+            <img 
+                src="{{ url_for('static', filename='uploads/forum/' + post.gambar_lampiran) }}"
+                alt="gambar diskusi"
+                onclick="openImage(this.src)"
+            >
+        </div>
+        {% endif %}
+        <div class="post-stats">
+            <span><i class="bi bi-eye"></i> {{ post.jumlah_dilihat or 0 }} dilihat</span>
+            <span><i class="bi bi-chat-left-text"></i> {{ komentar_list|length }} komentar</span>
+        </div>
+    </article>
+
+    <div id="imageModal" class="image-modal" onclick="closeImage()">
+    <img id="modalImg">
+</div>
+
+    <!-- FORM KOMENTAR -->
+    {% if session.get('user_id') %}
+    <div class="card">
+        <div class="section-title">Tulis Komentar</div>
+        <form method="POST">
+            <textarea name="komentar" placeholder="Berikan tanggapan atau saran Anda..." required></textarea>
+            <button type="submit" class="btn-kirim">
+                <i class="bi bi-send-fill"></i> Kirim
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- DAFTAR KOMENTAR -->
+    <div class="card">
+        <div class="comments-title">
+            <i class="bi bi-chat-dots"></i>
+            Diskusi ({{ komentar_list|length }})
+        </div>
+
+        {% if komentar_list %}
+            {% for k in komentar_list %}
+            <div class="comment-item">
+                <div class="comment-header">
+                    <div class="avatar-sm">{{ k.pengguna.nama_lengkap[0]|upper if k.pengguna else 'U' }}</div>
+                    <span class="comment-name">{{ k.pengguna.nama_lengkap if k.pengguna else 'User' }}</span>
+                    <span class="comment-date">{{ k.tanggal_komentar.strftime('%d %b %Y, %H:%M') }}</span>
+                </div>
+                <div class="comment-body">{{ k.isi_komentar }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-comment">
+                <i class="bi bi-chat-square-dots"></i>
+                Belum ada tanggapan. Jadilah yang pertama!
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

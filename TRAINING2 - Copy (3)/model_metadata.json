@@ -1,0 +1,12 @@
+{
+    "accuracy": 99.57,
+    "precision": 98.90,
+    "recall": 99.40,
+    "f1_score": 99.10,
+
+    "threshold": 0.5,
+    "n_estimators": 100,
+
+    "data_asli": 1000,
+    "data_scam": 530
+}

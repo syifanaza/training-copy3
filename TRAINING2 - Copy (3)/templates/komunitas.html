@@ -1,0 +1,692 @@
+{% extends "base.html" %}
+
+{% block title %}Komunitas Alumni - JobScamAI{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+/* ── TOKENS ── */
+:root {
+  --k-blue:        #0369a1;
+  --k-blue-light:  #e0f2fe;
+  --k-blue-mid:    #0ea5e9;
+  --k-green:       #16a34a;
+  --k-green-bg:    #f0fdf4;
+  --k-green-border:#bbf7d0;
+  --k-amber:       #d97706;
+  --k-amber-bg:    #fffbeb;
+  --k-amber-border:#fde68a;
+  --k-red:         #dc2626;
+  --k-red-bg:      #fff5f5;
+  --k-red-border:  #fecaca;
+  --k-radius:      14px;
+  --k-radius-sm:   10px;
+}
+
+/* ── PAGE ── */
+.komunitas-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+/* ══════════════════════════════
+   SIDEBAR
+══════════════════════════════ */
+.k-sidebar {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* profile card */
+.k-profile-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--k-radius);
+  overflow: hidden;
+  animation: k-up .45s ease both;
+}
+
+.k-profile-header {
+  background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 60%, #0ea5e9 100%);
+  padding: 1.4rem 1.25rem 1rem;
+  position: relative;
+}
+
+.k-profile-header::after {
+  content: '';
+  position: absolute;
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.07);
+  right: -30px; top: -30px;
+  pointer-events: none;
+}
+
+.k-avatar {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  border: 2px solid rgba(255,255,255,.4);
+  display: grid; place-items: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: .6rem;
+}
+
+.k-profile-name {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.k-profile-role {
+  font-size: .72rem;
+  color: rgba(255,255,255,.65);
+  margin-top: 2px;
+}
+
+.k-profile-body { padding: 1rem 1.25rem; }
+
+/* status badge */
+.k-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: .75rem;
+  font-weight: 700;
+  border: 1.5px solid;
+}
+
+.k-status.verified   { background: var(--k-green-bg);  color: var(--k-green); border-color: var(--k-green-border); }
+.k-status.pending    { background: var(--k-amber-bg);  color: var(--k-amber); border-color: var(--k-amber-border); }
+.k-status.unverified { background: var(--k-red-bg);    color: var(--k-red);   border-color: var(--k-red-border); }
+
+.k-status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.verified   .k-status-dot { background: var(--k-green); }
+.pending    .k-status-dot { background: var(--k-amber); animation: k-pulse 1.8s infinite; }
+.unverified .k-status-dot { background: var(--k-red); }
+
+.k-profile-meta {
+  margin-top: .85rem;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.k-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: .78rem;
+}
+
+.k-meta-label { color: #94a3b8; font-weight: 500; }
+.k-meta-value { color: #1e293b; font-weight: 600; }
+
+/* info card */
+.k-info-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--k-radius);
+  padding: 1.1rem 1.25rem;
+  animation: k-up .5s ease both;
+  animation-delay: .06s;
+}
+
+.k-info-title {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: .75rem;
+}
+
+.k-info-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: .75rem;
+}
+
+.k-step-num {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--k-blue-light);
+  color: var(--k-blue);
+  font-size: .7rem;
+  font-weight: 800;
+  display: grid; place-items: center;
+  margin-top: 1px;
+}
+
+.k-step-text {
+  font-size: .8rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.k-step-text b { color: #1e293b; font-weight: 700; }
+
+/* ══════════════════════════════
+   MAIN CONTENT
+══════════════════════════════ */
+.k-main { min-width: 0; }
+
+/* page header */
+.k-page-header {
+  margin-bottom: 1.8rem;
+  animation: k-up .45s ease both;
+}
+
+.k-page-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -.02em;
+  margin-bottom: .3rem;
+}
+
+.k-page-sub {
+  font-size: .88rem;
+  color: #64748b;
+}
+
+/* ══════════════════════════════
+   GATE BANNERS
+══════════════════════════════ */
+.k-gate {
+  border-radius: var(--k-radius);
+  padding: 2rem 2rem;
+  margin-bottom: 2rem;
+  border: 1.5px solid;
+  animation: k-up .5s ease both;
+}
+
+/* pending gate */
+.k-gate.pending {
+  background: var(--k-amber-bg);
+  border-color: var(--k-amber-border);
+}
+
+/* unverified gate */
+.k-gate.unverified {
+  background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.k-gate-icon {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.pending    .k-gate-icon { background: rgba(217,119,6,.15); color: var(--k-amber); }
+.unverified .k-gate-icon { background: rgba(255,255,255,.15); color: #fff; }
+
+.k-gate-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin-bottom: .4rem;
+  letter-spacing: -.01em;
+}
+
+.pending    .k-gate-title { color: #78350f; }
+.unverified .k-gate-title { color: #fff; }
+
+.k-gate-desc {
+  font-size: .88rem;
+  line-height: 1.65;
+  margin-bottom: 1.4rem;
+}
+
+.pending    .k-gate-desc { color: #92400e; }
+.unverified .k-gate-desc { color: rgba(255,255,255,.8); }
+
+/* step list in gate */
+.k-gate-steps {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  margin-bottom: 1.5rem;
+}
+
+.k-gate-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .85rem;
+}
+
+.pending    .k-gate-step { color: #78350f; }
+.unverified .k-gate-step { color: rgba(255,255,255,.85); }
+
+.k-gate-step-icon {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: .8rem;
+  flex-shrink: 0;
+}
+
+.pending    .k-gate-step-icon { background: rgba(217,119,6,.12); color: var(--k-amber); }
+.unverified .k-gate-step-icon { background: rgba(255,255,255,.15); color: #fff; }
+
+/* CTA button */
+.k-gate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 99px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .88rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .2s;
+}
+
+.pending    .k-gate-btn { background: var(--k-amber); color: #fff; box-shadow: 0 4px 14px rgba(217,119,6,.3); }
+.unverified .k-gate-btn { background: #fff; color: var(--k-blue); box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+
+.k-gate-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+.k-gate-btn:active { transform: translateY(0); }
+
+/* ══════════════════════════════
+   COMMUNITY CARDS
+══════════════════════════════ */
+.k-cards { display: flex; flex-direction: column; gap: 14px; }
+
+.k-community-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  animation: k-up .5s ease both;
+}
+
+/* stagger */
+.k-community-link:nth-child(1) { animation-delay: .05s; }
+.k-community-link:nth-child(2) { animation-delay: .1s; }
+.k-community-link:nth-child(3) { animation-delay: .15s; }
+.k-community-link:nth-child(4) { animation-delay: .2s; }
+.k-community-link:nth-child(5) { animation-delay: .25s; }
+
+/* locked card */
+.k-community-link.locked { cursor: default; pointer-events: none; }
+
+.k-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: var(--k-radius);
+  padding: 1.3rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+
+.k-community-link:not(.locked) .k-card:hover {
+  border-color: var(--k-blue-mid);
+  box-shadow: 0 8px 24px rgba(0,0,0,.06);
+  transform: translateY(-2px);
+}
+
+/* locked overlay */
+.k-community-link.locked .k-card {
+  opacity: .6;
+  filter: grayscale(.4);
+}
+
+/* community icon */
+.k-card-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--k-blue-light);
+  color: var(--k-blue);
+  display: grid; place-items: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.k-card-body { flex: 1; min-width: 0; }
+
+.k-card-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: .2rem;
+}
+
+.k-card-desc {
+  font-size: .82rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.k-card-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: .55rem;
+  flex-wrap: wrap;
+}
+
+.k-card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .72rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+/* arrow / lock icon */
+.k-card-action {
+  flex-shrink: 0;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: .95rem;
+  transition: background .2s, color .2s;
+}
+
+.k-community-link:not(.locked) .k-card-action {
+  background: var(--k-blue-light);
+  color: var(--k-blue);
+}
+
+.k-community-link:not(.locked) .k-card:hover .k-card-action {
+  background: var(--k-blue);
+  color: #fff;
+}
+
+.k-community-link.locked .k-card-action {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+/* ── EMPTY STATE ── */
+.k-empty {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: #fff;
+  border: 1.5px dashed #e2e8f0;
+  border-radius: var(--k-radius);
+  color: #94a3b8;
+  font-size: .9rem;
+}
+
+.k-empty i { font-size: 2.5rem; display: block; margin-bottom: .75rem; opacity: .4; }
+
+/* ── KEYFRAMES ── */
+@keyframes k-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes k-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: .4; transform: scale(.7); }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .komunitas-page { grid-template-columns: 1fr; }
+  .k-sidebar { position: static; flex-direction: row; flex-wrap: wrap; }
+  .k-profile-card, .k-info-card { flex: 1; min-width: 260px; }
+}
+
+@media (max-width: 540px) {
+  .komunitas-page { padding: 1.5rem .9rem 4rem; }
+  .k-sidebar { flex-direction: column; }
+}
+</style>
+
+<div class="komunitas-page">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="k-sidebar">
+
+    <!-- Profile Card -->
+    <div class="k-profile-card">
+      <div class="k-profile-header">
+        <div class="k-avatar">{{ user.nama_lengkap[0]|upper }}</div>
+        <div class="k-profile-name">{{ user.nama_lengkap }}</div>
+        <div class="k-profile-role">Prodi Teknologi Informasi · PNM</div>
+      </div>
+      <div class="k-profile-body">
+
+        <!-- Status verifikasi -->
+        {% if user.status_verifikasi == 'terverifikasi' %}
+          <span class="k-status verified">
+            <span class="k-status-dot"></span>
+            Alumni Terverifikasi
+          </span>
+        {% elif user.status_verifikasi == 'pending' %}
+          <span class="k-status pending">
+            <span class="k-status-dot"></span>
+            Menunggu Verifikasi
+          </span>
+        {% else %}
+          <span class="k-status unverified">
+            <span class="k-status-dot"></span>
+            Belum Terverifikasi
+          </span>
+        {% endif %}
+
+        <div class="k-profile-meta">
+          <div class="k-meta-row">
+            <span class="k-meta-label">Status Akses</span>
+            <span class="k-meta-value">
+              {% if user.status_verifikasi == 'terverifikasi' %}
+                ✅ Penuh
+              {% elif user.status_verifikasi == 'pending' %}
+                ⏳ Ditinjau
+              {% else %}
+                🔒 Terkunci
+              {% endif %}
+            </span>
+          </div>
+          <div class="k-meta-row">
+            <span class="k-meta-label">Peran</span>
+            <span class="k-meta-value">{{ user.peran|capitalize }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info / Cara Verifikasi -->
+    <div class="k-info-card">
+      <div class="k-info-title"><i class="bi bi-info-circle"></i> Cara Verifikasi</div>
+
+      <div class="k-info-step">
+        <div class="k-step-num">1</div>
+        <div class="k-step-text">Kunjungi halaman <b>Verifikasi Alumni</b> di pengaturan akun.</div>
+      </div>
+      <div class="k-info-step">
+        <div class="k-step-num">2</div>
+        <div class="k-step-text">Upload <b>KTM, SKL, atau ijazah</b> sebagai bukti alumni Prodi TI.</div>
+      </div>
+      <div class="k-info-step">
+        <div class="k-step-num">3</div>
+        <div class="k-step-text">Tunggu admin meninjau dan <b>menyetujui</b> permohonan kamu.</div>
+      </div>
+      <div class="k-info-step">
+        <div class="k-step-num">4</div>
+        <div class="k-step-text">Setelah disetujui, akses penuh ke semua komunitas <b>terbuka</b>.</div>
+      </div>
+
+      {% if user.status_verifikasi not in ['terverifikasi', 'pending'] %}
+      <a href="{{ url_for('verifikasi') }}"
+         style="display:inline-flex; align-items:center; gap:6px; margin-top:.5rem;
+                background:var(--primary); color:#fff; padding:8px 16px;
+                border-radius:99px; font-size:.8rem; font-weight:700;
+                text-decoration:none; transition:opacity .2s;"
+         onmouseover="this.style.opacity='.85'"
+         onmouseout="this.style.opacity='1'">
+        <i class="bi bi-upload"></i> Upload Sekarang
+      </a>
+      {% endif %}
+    </div>
+
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="k-main">
+
+    <div class="k-page-header">
+      <h1 class="k-page-title">Komunitas Alumni</h1>
+      <p class="k-page-sub">Ruang eksklusif alumni Prodi TI untuk berbagi info, pengalaman, dan peringatan loker.</p>
+    </div>
+
+    <!-- ─── GATE: PENDING ─── -->
+    {% if user.status_verifikasi == 'pending' %}
+    <div class="k-gate pending">
+      <div class="k-gate-icon"><i class="bi bi-hourglass-split"></i></div>
+      <div class="k-gate-title">Dokumenmu sedang ditinjau</div>
+      <div class="k-gate-desc">
+        Admin sedang memverifikasi bukti alumni yang kamu kirimkan.
+        Proses ini biasanya memakan waktu <strong>1×24 jam</strong>.
+        Kamu akan mendapatkan akses penuh begitu permohonan disetujui.
+      </div>
+      <div class="k-gate-steps">
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-check-lg"></i></div>
+          Bukti alumni berhasil diunggah
+        </div>
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-search"></i></div>
+          Admin sedang meninjau dokumen
+        </div>
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-lock"></i></div>
+          Akses komunitas akan terbuka setelah disetujui
+        </div>
+      </div>
+      <a href="{{ url_for('verifikasi') }}" class="k-gate-btn">
+        <i class="bi bi-eye"></i> Lihat Status Verifikasi
+      </a>
+    </div>
+
+    <!-- ─── GATE: BELUM VERIFIKASI ─── -->
+    {% elif user.status_verifikasi not in ['terverifikasi'] and user.peran != 'admin' %}
+    <div class="k-gate unverified">
+      <div class="k-gate-icon"><i class="bi bi-shield-lock"></i></div>
+      <div class="k-gate-title">Komunitas Eksklusif Alumni</div>
+      <div class="k-gate-desc">
+        Komunitas ini hanya dapat diakses oleh alumni Prodi TI Politeknik Negeri Madiun
+        yang telah terverifikasi. Upload bukti alumni kamu untuk membuka akses penuh.
+      </div>
+      <div class="k-gate-steps">
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-file-earmark-person"></i></div>
+          Upload KTM, SKL, atau ijazah alumni
+        </div>
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-person-check"></i></div>
+          Admin verifikasi identitas alumni kamu
+        </div>
+        <div class="k-gate-step">
+          <div class="k-gate-step-icon"><i class="bi bi-unlock"></i></div>
+          Akses penuh ke semua grup komunitas
+        </div>
+      </div>
+      <a href="{{ url_for('verifikasi') }}" class="k-gate-btn">
+        <i class="bi bi-upload"></i> Verifikasi Sekarang
+      </a>
+    </div>
+    {% endif %}
+
+    <!-- ─── DAFTAR KOMUNITAS ─── -->
+    {% if komunitas_list %}
+    <div class="k-cards">
+      {% set is_locked = user.status_verifikasi != 'terverifikasi' and user.peran != 'admin' %}
+
+      {% for k in komunitas_list %}
+
+        {% if is_locked %}
+          <!-- Card terkunci — tidak bisa diklik -->
+          <div class="k-community-link locked">
+        {% else %}
+          <a href="{{ url_for('detail_komunitas', komunitas_id=k.id) }}" class="k-community-link">
+        {% endif %}
+
+          <div class="k-card">
+            <div class="k-card-icon">
+              <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="k-card-body">
+              <div class="k-card-name">{{ k.nama_komunitas }}</div>
+              <div class="k-card-desc">{{ k.deskripsi or 'Tidak ada deskripsi.' }}</div>
+              <div class="k-card-meta">
+                <span class="k-card-tag">
+                  <i class="bi bi-calendar3"></i>
+                  {{ k.tanggal_buat.strftime('%d %b %Y') if k.tanggal_buat else '-' }}
+                </span>
+                <span class="k-card-tag">
+                  <i class="bi bi-mortarboard"></i>
+                  Alumni TI · PNM
+                </span>
+                {% if is_locked %}
+                <span class="k-card-tag" style="color:#dc2626;">
+                  <i class="bi bi-lock-fill"></i>
+                  Perlu Verifikasi
+                </span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="k-card-action">
+              {% if is_locked %}
+                <i class="bi bi-lock-fill"></i>
+              {% else %}
+                <i class="bi bi-arrow-right"></i>
+              {% endif %}
+            </div>
+          </div>
+
+        {% if is_locked %}
+          </div>
+        {% else %}
+          </a>
+        {% endif %}
+
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="k-empty">
+      <i class="bi bi-people"></i>
+      Belum ada komunitas tersedia.
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+{% endblock %}

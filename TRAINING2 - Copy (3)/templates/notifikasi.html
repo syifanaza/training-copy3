@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="padding:2rem 1.5rem; max-width:860px; margin:0 auto;">
+
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2rem;">
+    <div>
+      <h2 style="font-size:22px; font-weight:700; margin:0 0 6px; color:#0f172a;">Notifikasi</h2>
+      <p style="font-size:14px; color:#64748b; margin:0;">Semua aktivitas dan informasi terbaru akun</p>
+    </div>
+    <span style="background:#eff6ff; color:#2563eb; font-size:13px; font-weight:600; padding:6px 14px; border-radius:20px; white-space:nowrap;">
+      {{ notifs|length }} Notifikasi
+    </span>
+  </div>
+
+  {% if notifs %}
+  <div style="display:flex; flex-direction:column; gap:10px;">
+    {% for notif in notifs %}
+
+    {% set icon_bg = {
+      'green': '#f0fdf4', 'red': '#fef2f2',
+      'warn': '#fffbeb', 'blue': '#eff6ff'
+    } %}
+    {% set icon_color = {
+      'green': '#16a34a', 'red': '#dc2626',
+      'warn': '#d97706', 'blue': '#2563eb'
+    } %}
+
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 20px;
+                display:flex; justify-content:space-between; align-items:center;
+                transition:box-shadow .2s, border-color .2s;"
+         onmouseover="this.style.borderColor='#bfdbfe'; this.style.boxShadow='0 2px 12px rgba(37,99,235,.07)'"
+         onmouseout="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'">
+
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div style="width:44px; height:44px; border-radius:50%;
+                    background:{{ icon_bg.get(notif.warna, '#eff6ff') }};
+                    display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <i class="bi {{ notif.icon }}"
+             style="font-size:20px; color:{{ icon_color.get(notif.warna, '#2563eb') }};"></i>
+        </div>
+        <p style="font-size:14px; font-weight:500; color:#0f172a; margin:0;">{{ notif.pesan }}</p>
+      </div>
+
+      <a href="{{ notif.link }}"
+         style="font-size:13px; font-weight:500; color:#2563eb; text-decoration:none;
+                padding:6px 16px; border:1px solid #bfdbfe; border-radius:20px;
+                white-space:nowrap; background:#eff6ff; flex-shrink:0; margin-left:16px;">
+        Buka
+      </a>
+    </div>
+
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px;
+              padding:70px 20px; text-align:center;">
+    <i class="bi bi-bell-slash" style="font-size:56px; color:#cbd5e1; display:block; margin-bottom:16px;"></i>
+    <h5 style="font-size:16px; font-weight:600; color:#0f172a; margin:0 0 8px;">Belum Ada Notifikasi</h5>
+    <p style="font-size:14px; color:#64748b; margin:0;">Semua pemberitahuan akun akan muncul di sini</p>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid #e2e8f0; text-align:center;">
+    <p style="font-size:13px; color:#94a3b8; margin:0;">Menampilkan semua notifikasi</p>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Akun - JobScamAI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link rel="icon"type="image/png" href="{{ url_for('static', filename='img/favicon-new.png') }}">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1a1a1a; background-color: #f5f7fa; }
+
+        .register-container { max-width: 480px; margin: 3rem auto; padding: 0 1rem; }
+        .register-card { background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+        
+        .register-header { text-align: center; margin-bottom: 2rem; }
+        .register-header h2 { font-size: 24px; color: #1e40af; margin-bottom: 0.5rem; }
+        .register-header p { font-size: 14px; color: #64748b; }
+
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 14px; color: #374151; }
+        
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-icon { position: absolute; left: 14px; color: #94a3b8; font-size: 18px; pointer-events: none; }
+        
+        .form-input { width: 100%; padding: 12px 40px 12px 45px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; transition: 0.3s; }
+        .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        .toggle-password { position: absolute; right: 14px; background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 18px; display: flex; align-items: center; transition: color 0.2s; }
+        .toggle-password:hover { color: #2563eb; }
+
+        .password-rules { list-style: none; margin-top: 0.8rem; padding: 0.75rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px; }
+        .password-rules li { color: #ef4444; margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.5rem; }
+        .password-rules li.valid { color: #22c55e; }
+
+        .btn-register { width: 100%; background: #2563eb; color: white; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s; margin-top: 1rem; }
+        .btn-register:hover { background: #1d4ed8; }
+
+        .login-link { text-align: center; margin-top: 1.5rem; font-size: 14px; color: #64748b; }
+        .login-link a { color: #2563eb; text-decoration: none; font-weight: 600; }
+        
+        .flash-message{
+        background: #fee2e2;
+        color: #b91c1c;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 14px;
+        border: 1px solid #fecaca;
+        text-align: center;
+}
+ </style>
+</head>
+<body>
+
+    {% include 'base.html' %}
+
+    <div class="register-container">
+        <div class="register-card">
+            <div class="register-card">
+            <div class="register-header">
+                <h2>Buat Akun Baru</h2>
+                <p>Lengkapi data untuk mengakses JobScamAI</p>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="flash-message">
+                        {{ msg }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST">
+                <div class="form-group">
+                    <label for="nama">Nama Lengkap</label>
+                    <div class="input-wrapper">
+                        <i class="ti ti-user input-icon"></i>
+                        <input type="text" name="nama" id="nama" class="form-input" placeholder="Nama Anda" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <div class="input-wrapper">
+                        <i class="ti ti-mail input-icon"></i>
+                        <input type="email" name="email" id="email" class="form-input" placeholder="nama@email.com" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="ti ti-lock input-icon"></i>
+                        <input type="password" name="kata_sandi" id="password" class="form-input" 
+                               placeholder="Min 8 karakter" required oninput="cekPassword(this)">
+                        <button type="button" class="toggle-password" onclick="togglePassword('password', this)">
+                            <i class="ti ti-eye"></i>
+                        </button>
+                    </div>
+                    <ul class="password-rules" id="passwordRules">
+                        <li id="rule-length"><i class="ti ti-x"></i> Minimal 8 karakter</li>
+                        <li id="rule-upper"><i class="ti ti-x"></i> Huruf kapital (A-Z)</li>
+                        <li id="rule-number"><i class="ti ti-x"></i> Angka (0-9)</li>
+                        <li id="rule-symbol"><i class="ti ti-x"></i> Simbol (!@#$...)</li>
+                    </ul>
+                </div>
+
+                <div class="form-group">
+                    <label for="konfirmasi">Konfirmasi Password</label>
+                    <div class="input-wrapper">
+                        <i class="ti ti-lock input-icon"></i>
+                        <input type="password" name="konfirmasi_sandi" id="konfirmasi" class="form-input" placeholder="Ulangi password" required>
+                        <button type="button" class="toggle-password" onclick="togglePassword('konfirmasi', this)">
+                            <i class="ti ti-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-register">Daftar Akun</button>
+
+                <div class="login-link">
+                    Sudah punya akun? <a href="{{ url_for('login') }}">Masuk di sini</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function cekPassword(input) {
+            const val = input.value;
+            const rules = {
+                'rule-length': val.length >= 8,
+                'rule-upper': /[A-Z]/.test(val),
+                'rule-number': /[0-9]/.test(val),
+                'rule-symbol': /[^A-Za-z0-9]/.test(val),
+            };
+            for (const [id, valid] of Object.entries(rules)) {
+                const el = document.getElementById(id);
+                const icon = el.querySelector('i');
+                if (valid) {
+                    el.classList.add('valid');
+                    icon.className = 'ti ti-check';
+                } else {
+                    el.classList.remove('valid');
+                    icon.className = 'ti ti-x';
+                }
+            }
+        }
+
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'ti ti-eye-off';
+            } else {
+                input.type = 'password';
+                icon.className = 'ti ti-eye';
+            }
+        }
+    </script>
+</body>
+</html>

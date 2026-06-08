@@ -1,0 +1,125 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Kelola Forum{% endblock %}
+{% block page_title %}Kelola Forum{% endblock %}
+
+{% set active_page = 'forum' %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div class="card-title">Manajemen Forum Diskusi</div>
+    <!-- Bagian filter dan tambah kategori telah dihapus sepenuhnya agar tampilan bersih -->
+  </div>
+  
+  <table>
+    <thead>
+      <tr>
+        <th>Topik Diskusi</th>
+        <th>Kategori</th>
+        <th>Pengirim</th>
+        <th style="text-align: center;">Komentar</th>
+        <th>Status</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if posts|length == 0 %}
+      <tr>
+        <td colspan="6" style="text-align:center;padding:40px">
+          <div style="font-size:40px;margin-bottom:10px">📭</div>
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px">Belum ada diskusi</div>
+          <div style="font-size:13px;color:var(--text-muted);">Belum ada forum diskusi yang dibuat oleh pengguna.</div>
+        </td>
+      </tr>
+      {% else %}
+        {% for post in posts %}
+        <tr>
+          <!-- Judul + isi -->
+          <td style="max-width:260px">
+            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+              {{ post.judul_topik }}
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+              {{ post.isi_konten[:80] }}...
+            </div>
+          </td>
+
+          <!-- Kategori -->
+          <td>
+            <span class="badge badge-blue">💬 Diskusi</span>
+          </td>
+
+          <!-- Pengirim -->
+          <td style="color:var(--text-muted);font-size:12.5px">
+            {{ post.penulis.nama_lengkap }}
+          </td>
+
+          <!-- Jumlah komentar (Teks Center) -->
+          <td style="font-weight:600; text-align: center;">
+            {{ post.komentar|length }}
+          </td>
+
+          <!-- Status -->
+          <td>
+            <span class="badge badge-green">Publik</span>
+          </td>
+
+          <!-- Aksi -->
+          <td>
+            <div class="action-group" style="display: flex; gap: 6px;">
+              <a href="{{ url_for('detail_forum', post_id=post.id) }}" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center;">👁 Lihat</a>
+
+              <!-- Tombol Pop-Out Hapus -->
+              <button type="button" class="btn btn-danger btn-sm" onclick="bukaModalHapusForum('{{ post.id }}', '{{ post.judul_topik|e }}')">
+                🗑
+              </button>
+            </div>
+          </td>
+
+        </tr>
+        {% endfor %}
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+<!-- POP-OUT : Modal Hapus Forum-->
+<div class="modal-overlay" id="modal-hapus-forum">
+  <div class="modal" style="max-width: 400px; text-align: center; padding: 35px 24px;">
+    <button class="modal-close" onclick="closeModal('modal-hapus-forum')">✕</button>
+    
+    <div style="font-size: 48px; margin-bottom: 15px;">🗑️</div>
+    <div class="modal-title" style="margin-bottom: 8px; font-weight: 700;">Hapus Topik Diskusi?</div>
+    <div class="modal-sub" style="margin-bottom: 28px; font-size: 14px; line-height: 1.5; color: #6c757d;">
+      Apakah Anda yakin ingin menghapus topik <strong id="judulForumHapus" style="color: #212529;"></strong>? Semua data komentar di dalamnya akan ikut terhapus permanen.
+    </div>
+
+    <form method="POST" id="formHapusForum" action="">
+      <div class="modal-actions" style="display: flex; justify-content: center; gap: 12px; border-top: none; padding: 0;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-hapus-forum')" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; height: 40px;">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-danger" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; background-color: #dc3545; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; cursor: pointer;">
+          Ya, Hapus
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// Logika Pengendali Pop-out Hapus Kustom agar presisi di tengah
+function bukaModalHapusForum(id, judul) {
+  document.getElementById('formHapusForum').action = '/admin/forum/hapus/' + id;
+  document.getElementById('judulForumHapus').textContent = judul;
+  openModal('modal-hapus-forum');
+}
+</script>
+{% endblock %}

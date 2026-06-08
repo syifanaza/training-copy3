@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Riwayat Deteksi Saya</h2>
+    
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="tabelRiwayat">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Lowongan</th>
+                            <th>Skor AI</th>
+                            <th>Hasil</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in riwayat %}
+                        <tr>
+                            <td>{{ item.tanggal_deteksi.strftime('%d-%m-%Y %H:%M') }}</td>
+                            <td>{{ item.teks_lowongan[:50] }}...</td>
+                            <td>
+                                <!-- Progress bar untuk visualisasi skor -->
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar {{ 'bg-danger' if item.hasil_label == 'PALSU' else 'bg-success' }}" 
+                                         role="progressbar" style="width: {{ item.skor_ai * 100 }}%">
+                                    </div>
+                                </div>
+                                <small>{{ "%.2f"|format(item.skor_ai * 100) }}%</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ 'bg-danger' if item.hasil_label == 'PALSU' else 'bg-success' }}">
+                                    {{ item.hasil_label }}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detailModal{{item.id}}">
+                                    Detail
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal untuk Detail XAI -->
+{% for item in riwayat %}
+<div class="modal fade" id="detailModal{{item.id}}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detail Deteksi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Teks Lowongan:</strong> {{ item.teks_lowongan }}</p>
+                <hr>
+                <p><strong>Analisis AI (XAI):</strong> {{ item.penjelasan_xai or 'Data tidak tersedia' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

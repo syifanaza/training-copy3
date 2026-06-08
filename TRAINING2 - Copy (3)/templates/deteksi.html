@@ -1,0 +1,518 @@
+{% extends "base.html" %}
+
+{% block title %}Deteksi AI - JobScamAI{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+{# Chart.js WAJIB di-load sebelum script chart berjalan #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+:root {
+  --d-safe: #16a34a;
+  --d-safe-bg: #f0fdf4;
+  --d-safe-border: #bbf7d0;
+  --d-fraud: #dc2626;
+  --d-fraud-bg: #fff5f5;
+  --d-fraud-border: #fecaca;
+  --d-warn-bg: #fffbeb;
+  --d-warn-border: #fde68a;
+  --d-radius: 14px;
+  --d-radius-sm: 10px;
+  --primary: #2563eb;
+}
+
+.deteksi-page {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.d-hero { text-align: center; margin-bottom: 3rem; animation: d-up .5s ease both; }
+.d-hero h1 { font-size: 2.6rem; font-weight: 800; color: #0f172a; line-height: 1.2; margin: 1rem 0; }
+.d-hero h1 span { color: var(--primary); }
+.d-hero p { max-width: 600px; margin: 0 auto; font-size: 1rem; color: #64748b; line-height: 1.6; }
+
+.d-card {
+  background: #fff; border: 1px solid #e2e8f0;
+  border-radius: var(--d-radius); padding: 2rem;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+  margin-bottom: 1.2rem; width: 100%; box-sizing: border-box;
+}
+
+.d-label {
+  font-size: 0.75rem; font-weight: 700; color: #374151;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 0.75rem; text-transform: uppercase;
+}
+.d-label-icon {
+  background: var(--primary); color: white;
+  width: 26px; height: 26px;
+  display: grid; place-items: center; border-radius: 7px;
+}
+
+.d-textarea {
+  width: 100%; min-height: 220px; padding: 1.2rem;
+  border: 1.5px solid #e2e8f0; border-radius: var(--d-radius-sm);
+  font-family: inherit; font-size: 1rem; background: #f8fafc;
+  resize: none; outline: none; transition: all 0.2s; box-sizing: border-box;
+}
+.d-textarea:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,0.1); }
+
+.d-input-link {
+  width: 100%; padding: 0.85rem 1.1rem;
+  border: 1.5px solid #e2e8f0; border-radius: var(--d-radius-sm);
+  font-family: inherit; font-size: 0.9rem; background: #f8fafc;
+  outline: none; transition: all 0.2s; box-sizing: border-box; color: #374151;
+}
+.d-input-link:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,0.1); }
+.d-input-link::placeholder { color: #94a3b8; }
+
+.d-divider { height: 1px; background: #f1f5f9; margin: 1.5rem 0; }
+
+.d-result { border-radius: var(--d-radius); border: 1.5px solid; overflow: hidden; animation: d-up .45s ease both; }
+.d-result.safe  { background: var(--d-safe-bg);  border-color: var(--d-safe-border); }
+.d-result.fraud { background: var(--d-fraud-bg); border-color: var(--d-fraud-border); }
+
+.d-result-header {
+  display: flex; align-items: center; gap: 1.2rem;
+  padding: 1.5rem 1.8rem;
+  border-bottom: 1.5px solid rgba(0,0,0,0.05);
+}
+.d-verdict-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 1.6rem;
+  color: #fff; flex-shrink: 0;
+}
+.safe  .d-verdict-icon { background: var(--d-safe); }
+.fraud .d-verdict-icon { background: var(--d-fraud); }
+
+.d-score-num { font-size: 2.2rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.safe  .d-score-num { color: var(--d-safe); }
+.fraud .d-score-num { color: var(--d-fraud); }
+
+.d-stats { display: flex; gap: 0.8rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.d-stat {
+  flex: 1; min-width: 130px;
+  background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.06);
+  padding: 0.8rem; border-radius: 12px;
+}
+
+.d-prob-track { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+.d-prob-fill  { height: 100%; border-radius: 99px; width: var(--prob-width, 0%); }
+.safe  .d-prob-fill { background: var(--d-safe); }
+.fraud .d-prob-fill { background: var(--d-fraud); }
+
+.d-alasan {
+  background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.07);
+  border-radius: 12px; padding: 1.2rem 1.4rem;
+  margin-bottom: 1.5rem; line-height: 1.7; font-size: 0.88rem; color: #374151;
+}
+.d-alasan-title {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; margin-bottom: 0.5rem;
+  display: flex; align-items: center; gap: 6px;
+}
+.safe  .d-alasan-title { color: #15803d; }
+.fraud .d-alasan-title { color: #b91c1c; }
+
+.d-chart-section {
+  background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.07);
+  border-radius: 12px; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem;
+}
+.d-chart-title {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: #64748b;
+  margin-bottom: 4px; display: flex; align-items: center; gap: 6px;
+}
+.d-chart-sub { font-size: 0.76rem; color: #94a3b8; margin-bottom: 14px; }
+.d-chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 0.75rem; color: #64748b; }
+.d-chart-legend span { display: flex; align-items: center; gap: 5px; }
+.d-legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.d-link-sumber {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-weight: 600; color: var(--primary);
+  background: rgba(37,99,235,0.07); border: 1px solid rgba(37,99,235,0.18);
+  padding: 6px 14px; border-radius: 8px;
+  text-decoration: none; transition: background 0.2s; word-break: break-all;
+}
+.d-link-sumber:hover { background: rgba(37,99,235,0.13); }
+
+@keyframes d-up { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+.d-btn { padding: 10px 24px; border-radius: 99px; border: none; font-weight: 700; cursor: pointer; transition: 0.3s; background: #e2e8f0; color: #94a3b8; }
+.d-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+
+.ai-explanation-box{
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 20px;
+    border: 1px solid #eee;
+}
+
+.ai-explanation-box h3{
+    margin-bottom: 10px;
+    color: #1e3a5f;
+}
+
+.ai-explanation-box p{
+    line-height: 1.8;
+    color: #555;
+}
+</style>
+
+<div class="deteksi-page">
+
+  <div class="d-hero">
+    <div style="background: #eff6ff; color: var(--primary); display: inline-block; padding: 4px 16px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; border: 1px solid #dbeafe; letter-spacing: 0.05em;">
+      AI-POWERED
+    </div>
+    <h1>Deteksi <span>Penipuan</span><br>Lowongan Kerja</h1>
+    <p>Sistem memberikan <strong>prediksi indikatif</strong> berdasarkan pola bahasa teks untuk membantu mengenali potensi penipuan.</p>
+  </div>
+
+  <div class="d-card" id="formArea">
+    <form action="{{ url_for('predict') }}" method="POST" id="predictForm">
+      <div class="d-label">
+        <span class="d-label-icon"><i class="bi bi-file-text-fill"></i></span>
+        Teks Lowongan Kerja
+      </div>
+      <textarea name="loker_text" class="d-textarea" id="jobText"
+        placeholder="Tempel atau ketik teks lowongan kerja di sini..."></textarea>
+
+      <div class="d-divider"></div>
+      <div class="d-label">
+      <span class="d-label-icon" style="background: #6366f1;"><i class="bi bi-building-fill"></i></span>
+      Nama Perusahaan
+    </div>
+  <input type="text" name="company_name" class="d-input-link" placeholder="Contoh: PT Teknologi Maju Bersama" style="margin-bottom: 1.5rem;">
+      <div class="d-label">
+        <span class="d-label-icon" style="background: #0891b2;"><i class="bi bi-link-45deg"></i></span>
+        Link Sumber Lowongan
+        <span style="font-size: 0.68rem; color: #94a3b8; font-weight: 400; text-transform: none; margin-left: 4px;">(opsional)</span>
+      </div>
+      <input type="url" name="link_sumber" id="linkSumber" class="d-input-link"
+        placeholder="https://contoh.com/lowongan/123  — sumber kamu dapat info ini">
+      <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 6px;">
+        <i class="bi bi-info-circle"></i>
+        Isi jika ingin menyimpan referensi asal teks (LinkedIn, Jobstreet, WhatsApp, dll.)
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem;">
+        <span style="font-size: 0.82rem; color: #94a3b8;"><b id="charNum" style="color: #0f172a;">0</b> karakter</span>
+        <button type="submit" class="d-btn" id="analyzeBtn" disabled>
+          <i class="bi bi-cpu-fill"></i> Analisis Sekarang
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div style="background: var(--d-warn-bg); border: 1.5px solid var(--d-warn-border); padding: 1rem 1.25rem; border-radius: var(--d-radius); display: flex; gap: 12px; align-items: center; margin-bottom: 2rem;">
+    <i class="bi bi-exclamation-triangle-fill" style="color: #f59e0b; font-size: 1.1rem;"></i>
+    <div style="font-size: 0.82rem; color: #92400e; line-height: 1.5;">
+      <strong>Catatan:</strong> Hasil ini adalah prediksi model <i>machine learning</i>. Tetap lakukan verifikasi mandiri karena sistem tidak menjamin keakuratan 100%.
+    </div>
+  </div>
+
+  <div id="loading" style="display: none; text-align: center; padding: 2.5rem;">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p style="margin-top: 1rem; font-weight: 600; color: #64748b;">Menganalisis pola teks...</p>
+  </div>
+
+  {% if hasil %}
+
+  {# ══════════════════════════════════════════════════════
+     Injeksi data chart ke JS — SEBELUM elemen canvas ada
+     di DOM agar DOMContentLoaded bisa menemukan canvas-nya.
+  ══════════════════════════════════════════════════════ #}
+  {% if hasil.kata_kunci %}
+  <script>
+    // kata_kunci = [ ['kata1', 0.0821], ['kata2', 0.0534], ... ]
+    // Sudah dalam format list-of-lists dari app.py
+    const xaiKata  = [{% for item in hasil.kata_kunci %}"{{ item[0] }}"{% if not loop.last %},{% endif %}{% endfor %}];
+    const xaiBobot = [{% for item in hasil.kata_kunci %}{{ item[1] }}{% if not loop.last %},{% endif %}{% endfor %}];
+    const labelHasil = "{{ hasil.label }}";
+    const probaAsli  = {{ hasil.proba_asli }};
+    const probaPalsu = {{ hasil.proba_palsu }};
+
+    function getBarColor(bobot) {
+      if (labelHasil === 'PALSU') {
+        if (bobot > 0.06) return '#dc2626';
+        if (bobot > 0.03) return '#f59e0b';
+        return '#94a3b8';
+      } else {
+        if (bobot > 0.06) return '#16a34a';
+        if (bobot > 0.03) return '#2563eb';
+        return '#94a3b8';
+      }
+    }
+    const xaiColors = xaiBobot.map(getBarColor);
+    const gridColor = 'rgba(0,0,0,0.06)';
+    const tickColor = '#64748b';
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+      // ── Chart 1: Bobot Kata Kunci XAI ──
+      new Chart(document.getElementById('xaiChart'), {
+        type: 'bar',
+        data: {
+          labels: xaiKata,
+          datasets: [{
+            label: 'Bobot XAI',
+            data: xaiBobot,
+            backgroundColor: xaiColors,
+            borderRadius: 5,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ' Bobot: ' + ctx.parsed.y.toFixed(5),
+                afterLabel: ctx => {
+                  const b = ctx.parsed.y;
+                  if (labelHasil === 'PALSU') {
+                    if (b > 0.06) return ' → Indikator palsu kuat';
+                    if (b > 0.03) return ' → Mencurigakan';
+                    return ' → Bobot rendah';
+                  } else {
+                    if (b > 0.06) return ' → Indikator asli kuat';
+                    if (b > 0.03) return ' → Normal';
+                    return ' → Bobot rendah';
+                  }
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 12, weight: '600' }, autoSkip: false }
+            },
+            y: {
+              grid: { color: gridColor },
+              beginAtZero: true,
+              ticks: { color: tickColor, font: { size: 11 }, callback: v => v.toFixed(3) }
+            }
+          }
+        }
+      });
+
+      // ── Chart 2: Probabilitas Asli vs Palsu ──
+      new Chart(document.getElementById('probaChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Asli', 'Palsu'],
+          datasets: [{
+            label: 'Probabilitas (%)',
+            data: [probaAsli, probaPalsu],
+            backgroundColor: ['#16a34a', '#dc2626'],
+            borderRadius: 6,
+            borderSkipped: false,
+            barThickness: 70,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y.toFixed(1) + '%' } }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { size: 14, weight: '700' } }
+            },
+            y: {
+              grid: { color: gridColor },
+              max: 100,
+              beginAtZero: true,
+              ticks: { color: tickColor, callback: v => v + '%' }
+            }
+          }
+        }
+      });
+
+    }); // end DOMContentLoaded
+  </script>
+  {% endif %}
+
+  <div class="d-result {% if hasil.label == 'PALSU' %}fraud{% else %}safe{% endif %}">
+    
+    <!-- Header -->
+    <div class="d-result-header">
+      <div class="d-verdict-icon">
+        <i class="bi {% if hasil.label == 'PALSU' %}bi-shield-x-fill{% else %}bi-shield-check-fill{% endif %}"></i>
+      </div>
+      <div style="flex: 1;">
+        <div style="font-size: 1.15rem; font-weight: 800; color: {% if hasil.label == 'PALSU' %}#dc2626{% else %}#16a34a{% endif %}; margin-bottom: 4px;">
+          {% if hasil.label == 'PALSU' %}Terindikasi Penipuan{% else %}Terlihat Aman{% endif %}
+        </div>
+        <div style="font-size: 0.85rem; color: #64748b;">
+          Model mendeteksi pola <strong>{% if hasil.label == 'PALSU' %}mencurigakan{% else %}normal{% endif %}</strong> pada teks ini.
+        </div>
+      </div>
+      <div style="text-align: right; flex-shrink: 0;">
+        <div class="d-score-num">{{ hasil.skor }}%</div>
+        <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Keyakinan</div>
+      </div>
+    </div>
+
+    <div style="padding: 1.8rem;">
+
+      <!-- Stats -->
+      <div class="d-stats">
+        <div class="d-stat">
+          <div style="font-size: 0.68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Prob. Asli</div>
+          <div style="font-size: 1.1rem; font-weight: 800; color: #1e293b;">{{ hasil.proba_asli }}%</div>
+        </div>
+        <div class="d-stat">
+          <div style="font-size: 0.68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Prob. Palsu</div>
+          <div style="font-size: 1.1rem; font-weight: 800; color: #1e293b;">{{ hasil.proba_palsu }}%</div>
+        </div>
+        <div class="d-stat">
+          <div style="font-size: 0.68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Label</div>
+          <div style="font-size: 1.1rem; font-weight: 800; color: #1e293b;">{{ hasil.label }}</div>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div style="margin-bottom: 1.8rem;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; margin-bottom: 6px;">Visualisasi Probabilitas</div>
+        <div class="d-prob-track">
+          {% set lebar = hasil.proba_palsu if hasil.label == 'PALSU' else hasil.proba_asli %}
+          <div class="d-prob-fill" style="--prob-width: {{ lebar }}%;"></div>
+        </div>
+      </div>
+
+
+      {% if hasil.kata_kunci %}
+
+      <!-- Chart 1: XAI Kata Kunci -->
+      <div class="d-chart-section">
+        <div class="d-chart-title">
+          <i class="bi bi-bar-chart-fill"></i>
+          Bobot Kata Kunci (Explainable AI)
+        </div>
+        <div class="d-chart-sub">
+          Kata-kata berikut menjadi faktor penentu utama prediksi model. Semakin tinggi bobotnya, semakin besar pengaruhnya.
+        </div>
+        <div style="position: relative; width: 100%; height: 260px;">
+          <canvas id="xaiChart"></canvas>
+        </div>
+        <div class="d-chart-legend">
+          {% if hasil.label == 'PALSU' %}
+            <span><span class="d-legend-dot" style="background:#dc2626;"></span>Indikator palsu kuat (&gt; 0.06)</span>
+            <span><span class="d-legend-dot" style="background:#f59e0b;"></span>Mencurigakan (0.03 – 0.06)</span>
+            <span><span class="d-legend-dot" style="background:#94a3b8;"></span>Bobot rendah / netral</span>
+          {% else %}
+            <span><span class="d-legend-dot" style="background:#16a34a;"></span>Indikator asli kuat (&gt; 0.06)</span>
+            <span><span class="d-legend-dot" style="background:#2563eb;"></span>Normal (0.03 – 0.06)</span>
+            <span><span class="d-legend-dot" style="background:#94a3b8;"></span>Bobot rendah / netral</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Chart 2: Probabilitas -->
+      <div class="d-chart-section">
+        <div class="d-chart-title">
+          <i class="bi bi-pie-chart-fill"></i>
+          Perbandingan Probabilitas Prediksi
+        </div>
+        <div class="d-chart-sub">
+          Perbandingan langsung antara probabilitas lowongan ini bersifat asli versus palsu menurut model.
+        </div>
+        <div style="position: relative; width: 100%; height: 200px;">
+          <canvas id="probaChart"></canvas>
+        </div>
+        <div class="d-chart-legend">
+          <span><span class="d-legend-dot" style="background:#16a34a;"></span>Asli {{ hasil.proba_asli }}%</span>
+          <span><span class="d-legend-dot" style="background:#dc2626;"></span>Palsu {{ hasil.proba_palsu }}%</span>
+        </div>
+      </div>
+
+      <!-- Tag pills kata kunci dengan warna bobot -->
+      <div style="border-top: 1px solid rgba(0,0,0,0.06); padding-top: 1.2rem; margin-bottom: 1.2rem;">
+        <div style="font-size: 0.72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px;">
+          <i class="bi bi-tags-fill"></i> Kata Indikator Terdeteksi
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          {% for item in hasil.kata_kunci %}
+            {% set bobot = item[1] %}
+            {% if bobot > 0.06 %}
+              {% set pill_bg    = 'rgba(220,38,38,0.08)'  %}
+              {% set pill_color = '#dc2626'               %}
+              {% set pill_bdr   = 'rgba(220,38,38,0.2)'   %}
+            {% elif bobot > 0.03 %}
+              {% set pill_bg    = 'rgba(245,158,11,0.08)' %}
+              {% set pill_color = '#b45309'               %}
+              {% set pill_bdr   = 'rgba(245,158,11,0.2)'  %}
+            {% else %}
+              {% set pill_bg    = 'rgba(0,0,0,0.04)'      %}
+              {% set pill_color = '#64748b'               %}
+              {% set pill_bdr   = 'rgba(0,0,0,0.08)'      %}
+            {% endif %}
+            <span style="font-size:0.78rem; font-weight:600; padding:5px 12px; border-radius:8px;
+                         background:{{ pill_bg }}; color:{{ pill_color }}; border:1px solid {{ pill_bdr }};">
+              # {{ item[0] }}
+              <span style="font-size:0.68rem; font-weight:400; opacity:0.75; margin-left:4px;">{{ "%.4f"|format(item[1]) }}</span>
+            </span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="ai-explanation-box">
+    <h3>Penjelasan AI</h3>
+    <p>{{ hasil.penjelasan }}</p>
+</div>
+
+      {% endif %}{# end if kata_kunci #}
+
+      <!-- Link sumber -->
+      {% if hasil.link_sumber %}
+      <div style="border-top: 1px solid rgba(0,0,0,0.06); padding-top: 1.2rem;">
+        <div style="font-size: 0.72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px;">
+          <i class="bi bi-link-45deg"></i> Sumber Lowongan
+        </div>
+        <a href="{{ hasil.link_sumber }}" target="_blank" rel="noopener noreferrer" class="d-link-sumber">
+          <i class="bi bi-box-arrow-up-right"></i>
+          {{ hasil.link_sumber }}
+        </a>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+  const tx  = document.getElementById('jobText');
+  const btn = document.getElementById('analyzeBtn');
+  const num = document.getElementById('charNum');
+
+  tx.addEventListener('input', function () {
+    num.innerText = this.value.length.toLocaleString('id');
+    if (this.value.length > 10) {
+      btn.disabled = false;
+      btn.classList.add('active');
+    } else {
+      btn.disabled = true;
+      btn.classList.remove('active');
+    }
+  });
+
+  document.getElementById('predictForm').addEventListener('submit', function () {
+    document.getElementById('formArea').style.opacity = '0.4';
+    document.getElementById('loading').style.display  = 'block';
+  });
+</script>
+{% endblock %}

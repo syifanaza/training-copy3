@@ -1,0 +1,181 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Verifikasi Alumni{% endblock %}
+{% block page_title %}Verifikasi Alumni{% endblock %}
+
+{% set active_page = 'verifikasi' %}
+
+{% block content %}
+
+<div class="card">
+
+    <!-- HEADER -->
+    <div class="card-header">
+        <div class="card-title">Permintaan Verifikasi Alumni</div>
+        <div class="card-sub">
+            Daftar pengguna yang menunggu validasi untuk akses komunitas alumni.
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <table>
+        <thead>
+            <tr>
+                <th>Pengguna</th>
+                <th>Bukti</th>
+                <th>Tanggal Upload</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% if daftar_pending|length == 0 %}
+            <tr>
+                <td colspan="4" style="text-align:center; padding:50px;">
+                    <div style="font-size:48px;">✅</div>
+                    <div style="font-weight:700; font-size:16px;">Tidak ada pengajuan</div>
+                    <div style="color:#64748b; font-size:14px;">
+                        Semua pengguna sudah diverifikasi atau belum ada yang mengajukan.
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+
+                {% for u in daftar_pending %}
+                <tr>
+
+                    <!-- USER -->
+                    <td>
+                        <div class="user-cell">
+                            <div class="u-avatar">
+                                {{ u.nama_lengkap[:2].upper() }}
+                            </div>
+                            <div>
+                                <div class="u-name">{{ u.nama_lengkap }}</div>
+                                <div class="u-email">{{ u.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- BUKTI -->
+                    <td>
+                        {% if u.foto_bukti %}
+                        <a href="{{ url_for('static', filename='uploads/verifikasi/' + u.foto_bukti) }}" target="_blank">
+                            <img 
+                                src="{{ url_for('static', filename='uploads/verifikasi/' + u.foto_bukti) }}" 
+                                alt="Bukti"
+                                class="preview-img"
+                                title="Klik untuk melihat ukuran penuh"
+                            >
+                        </a>
+                        {% else %}
+                            <span class="no-data">Tidak ada</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- TANGGAL -->
+                    <td>
+                        {{ u.tanggal_daftar.strftime('%d %b %Y') if u.tanggal_daftar else '-' }}
+                    </td>
+
+                    <!-- AKSI -->
+                    <td>
+                        <div class="action-group">
+
+                            <!-- TERIMA -->
+                            <form action="{{ url_for('aksi_verifikasi', id=u.id, aksi='terima') }}" 
+                                  method="POST"
+                                  onsubmit="return confirm('Setujui akun ini sebagai alumni?')">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    ✔️ Terima
+                                </button>
+                            </form>
+
+                            <!-- TOLAK -->
+                            <form action="{{ url_for('aksi_verifikasi', id=u.id, aksi='tolak') }}" 
+                                  method="POST"
+                                  onsubmit="return confirm('Tolak verifikasi ini?')">
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    ❌ Tolak
+                                </button>
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+                {% endfor %}
+
+            {% endif %}
+        </tbody>
+    </table>
+
+</div>
+
+<!-- STYLE TAMBAHAN -->
+<style>
+
+.card-sub {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+/* USER */
+.user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.u-avatar {
+    width: 38px;
+    height: 38px;
+    background: #0369a1;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.u-name {
+    font-weight: 600;
+}
+
+.u-email {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* IMAGE */
+.preview-img {
+    width: 80px;
+    height: 55px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.preview-img:hover {
+    transform: scale(1.05);
+}
+
+/* ACTION */
+.action-group {
+    display: flex;
+    gap: 6px;
+}
+
+/* EMPTY TEXT */
+.no-data {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+</style>
+
+{% endblock %}

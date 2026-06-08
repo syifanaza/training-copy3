@@ -1,0 +1,246 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Kelola Pengguna{% endblock %}
+{% block page_title %}Kelola Pengguna{% endblock %}
+
+{% set active_page = 'pengguna' %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Manajemen Pengguna</div>
+    <button class="btn btn-primary" onclick="openModal('modal-tambah-user')">+ Tambah Pengguna</button>
+  </div>
+  <table>
+  <thead>
+    <tr>
+      <th>Pengguna</th>
+      <th>Role</th> <!-- Ditambahkan kolom info Role agar jelas mana Admin mana Pengguna -->
+      <th>Status Akun</th>
+      <th>Status Alumni</th> 
+      <th>Total Deteksi</th>
+      <th>Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in daftar_pengguna %}
+    <tr>
+      <td>
+        <div class="user-cell">
+          <div class="user-av">{{ u.nama_lengkap[:2].upper() }}</div>
+          <div>
+            <div class="u-name">{{ u.nama_lengkap }}</div>
+            <div class="u-email" style="font-size: 12px;">{{ u.email }}</div>
+          </div>
+        </div>
+      </td>
+
+      <td>
+        <!-- Menampilkan badge khusus untuk Admin vs Pengguna biasa -->
+        {% if u.peran == 'admin' %}
+          <span class="badge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-weight: 700;">⚙️ Admin</span>
+        {% else %}
+          <span class="badge" style="background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0;">👤 Pengguna</span>
+        {% endif %}
+      </td>
+
+      <td>
+        {% if u.status_akun == 'aktif' %}
+          <span class="badge badge-green">● Aktif</span>
+        {% else %}
+          <span class="badge badge-red">● Nonaktif</span>
+        {% endif %}
+      </td>
+
+      <td>
+        {% if u.status_verifikasi == 'terverifikasi' %}
+          <span class="badge" style="background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;">
+            <i class="bi bi-patch-check-fill"></i> Alumni
+          </span>
+        {% elif u.status_verifikasi == 'pending' %}
+          <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
+            <i class="bi bi-hourglass-split"></i> Menunggu
+          </span>
+        {% else %}
+          <span class="badge" style="background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;">
+            Bukan Alumni
+          </span>
+        {% endif %}
+      </td>
+
+      <td style="font-weight:600">{{ u.riwayat_deteksi|length }} kali</td>
+
+      <td>
+        <div class="action-group" style="display: flex; gap: 5px;">
+          <!-- Ditambahkan parameter u.peran di onclick agar data role masuk ke modal edit -->
+          <button class="btn btn-outline btn-sm" 
+                  onclick="openEditModal('{{ u.id }}', '{{ u.nama_lengkap }}', '{{ u.email }}', '{{ u.status_akun }}', '{{ u.peran }}')">
+            ✏️
+          </button>
+
+          <button type="button" class="btn btn-danger btn-sm" 
+                  onclick="bukaModalHapusUser('{{ u.id }}', '{{ u.nama_lengkap|e }}')">
+            🗑
+          </button>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+
+<!-- Tambah Pengguna (Sudah Sesuai) -->
+<div class="modal-overlay" id="modal-tambah-user">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-tambah-user')">✕</button>
+
+    <div class="modal-title">Tambah Pengguna</div>
+    <div class="modal-sub">Isi data pengguna baru yang akan didaftarkan ke sistem.</div>
+
+    <form method="POST" action="{{ url_for('tambah_pengguna') }}">
+      
+      <div class="form-group">
+        <label class="form-label">Nama Lengkap</label>
+        <input name="nama" class="form-input" type="text" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input name="email" class="form-input" type="email" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input name="kata_sandi" class="form-input" type="password" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Konfirmasi Password</label>
+        <input name="konfirmasi_sandi" class="form-input" type="password" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select name="peran" class="form-select">
+          <option value="pengguna">Pengguna</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-tambah-user')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Edit Pengguna (Ditambahkan Opsi Ubah Role/Peran) -->
+<div class="modal-overlay" id="modal-edit-user">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-edit-user')">✕</button>
+
+    <div class="modal-title">Edit Pengguna</div>
+    <div class="modal-sub">Ubah informasi akun pengguna yang dipilih.</div>
+
+    <form method="POST" id="form-edit-user">
+
+      <input type="hidden" name="id" id="edit-id">
+
+      <div class="form-group">
+        <label class="form-label">Nama Lengkap</label>
+        <input id="edit-nama" name="nama" class="form-input" type="text" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="edit-email" name="email" class="form-input" type="email" required>
+      </div>
+
+      <!-- BARU: Admin sekarang bisa mengubah role pengguna lama di form edit -->
+      <div class="form-group">
+        <label class="form-label">Role / Peran Akun</label>
+        <select id="edit-peran" name="peran" class="form-select">
+          <option value="pengguna">Pengguna</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status Akun</label>
+        <select id="edit-status" name="status" class="form-select">
+          <option value="aktif">Aktif</option>
+          <option value="nonaktif">Nonaktif</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-user')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Modal Hapus Pengguna -->
+<div class="modal-overlay" id="modal-hapus-user">
+  <div class="modal" style="max-width: 400px; text-align: center; padding: 35px 24px;">
+    <button class="modal-close" onclick="closeModal('modal-hapus-user')">✕</button>
+    
+    <div style="font-size: 48px; margin-bottom: 15px;">🗑️</div>
+    <div class="modal-title" style="margin-bottom: 8px; font-weight: 700;">Hapus Pengguna?</div>
+    <div class="modal-sub" style="margin-bottom: 28px; font-size: 14px; line-height: 1.5; color: #6c757d;">
+      Apakah Anda yakin ingin menghapus pengguna <strong id="namaUserHapus" style="color: #212529;"></strong> secara permanen dari sistem?
+    </div>
+
+    <form method="POST" id="formHapusUser" action="">
+      <div class="modal-actions" style="display: flex; justify-content: center; gap: 12px; border-top: none; padding: 0;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-hapus-user')" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; height: 40px;">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-danger" 
+                style="min-width: 110px; padding: 10px 16px; font-weight: 600; background-color: #dc3545; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; cursor: pointer;">
+          Ya, Hapus
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Script update JavaScript -->
+<script>
+document.getElementById('form-edit-user').addEventListener('submit', function() {
+  const id = document.getElementById('edit-id').value;
+  this.action = '/admin/pengguna/update/' + id;
+});
+
+// Perbaikan: Menambahkan parameter 'peran' agar drop-down edit otomatis memilih role yang benar
+function openEditModal(id, nama, email, status, peran) {
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-nama').value = nama;
+    document.getElementById('edit-email').value = email;
+    document.getElementById('edit-status').value = status;
+    document.getElementById('edit-peran').value = peran; // Set nilai role di select option modal edit
+    
+    document.getElementById('form-edit-user').action = '/admin/pengguna/update/' + id;
+    
+    openModal('modal-edit-user');
+}
+
+function bukaModalHapusUser(id, nama) {
+  document.getElementById('formHapusUser').action = '/admin/pengguna/hapus/' + id;
+  document.getElementById('namaUserHapus').textContent = nama;
+  openModal('modal-hapus-user');
+}
+</script>
+
+{% endblock %}

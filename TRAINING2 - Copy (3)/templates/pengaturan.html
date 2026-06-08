@@ -1,0 +1,1426 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan Akun — JobScamAI{% endblock %}
+
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+* { box-sizing: border-box; }
+
+.pg-outer {
+    background: #f1f5f9;
+    min-height: calc(100vh - 72px);
+    padding: 36px 20px 64px;
+}
+
+.pg-inner {
+    max-width: 1020px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 22px;
+    align-items: start;
+}
+
+/* ─────────────── SIDEBAR ─────────────── */
+.sidebar { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 14px; }
+
+.profile-card {
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    text-align: center;
+}
+
+.profile-card-top {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    padding: 28px 20px 52px;
+    position: relative;
+}
+
+.profile-card-top::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 30px;
+    background: #fff;
+    border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+}
+
+.avatar-wrap {
+    position: relative;
+    width: 84px; height: 84px;
+    margin: 0 auto;
+    cursor: pointer;
+}
+.avatar-wrap input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer; z-index: 3;
+    border-radius: 50%;
+}
+.avatar-img {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgba(255,255,255,.9);
+    display: block;
+}
+.avatar-initial {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.2);
+    border: 3px solid rgba(255,255,255,.9);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 800;
+    backdrop-filter: blur(4px);
+}
+.avatar-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.45);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .2s; z-index: 2;
+}
+.avatar-wrap:hover .avatar-overlay { opacity: 1; }
+.avatar-overlay i { color: #fff; font-size: 18px; }
+
+.cam-badge {
+    position: absolute;
+    bottom: 2px; right: 2px;
+    width: 22px; height: 22px;
+    background: #2563eb;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2; pointer-events: none;
+}
+.cam-badge i { font-size: 9px; color: #fff; }
+
+.profile-card-body { padding: 0 20px 22px; }
+
+.profile-name {
+    font-size: 16px; font-weight: 800;
+    color: #0f172a; margin-bottom: 2px;
+}
+.profile-email { font-size: 12px; color: #64748b; margin-bottom: 14px; }
+
+.status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 11.5px; font-weight: 700;
+}
+.status-verified   { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.status-pending    { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.status-unverified { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.status-rejected   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+.verify-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 11px; font-size: 12px; font-weight: 600;
+    color: #2563eb; text-decoration: none;
+    padding: 6px 14px; border-radius: 8px;
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    transition: background .15s;
+}
+.verify-link:hover { background: #dbeafe; }
+
+/* Stat row in sidebar */
+.sidebar-stats {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 1px; background: #e2e8f0;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 14px;
+}
+.sidebar-stat {
+    background: #fff; text-align: center;
+    padding: 12px 6px;
+}
+.sidebar-stat:first-child { border-radius: 0 0 0 20px; }
+.sidebar-stat:last-child  { border-radius: 0 0 20px 0; }
+.ss-num { font-size: 20px; font-weight: 800; line-height: 1; }
+.ss-lbl { font-size: 10px; color: #94a3b8; margin-top: 3px; font-weight: 500; }
+
+/* ─────────────── MAIN CARD ─────────────── */
+.main-card {
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+
+.tab-nav {
+    display: flex;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    background: #fafbfc;
+    gap: 2px;
+}
+.tab-btn {
+    padding: 14px 16px;
+    font-size: 13px; font-weight: 500;
+    color: #64748b; border: none; background: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all .15s;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    display: flex; align-items: center; gap: 7px;
+    white-space: nowrap;
+}
+.tab-btn:hover { color: #2563eb; }
+.tab-btn.active {
+    color: #2563eb; border-bottom-color: #2563eb;
+    font-weight: 700;
+}
+.tab-count {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px; line-height: 1.6;
+}
+.count-red  { background: #fef2f2; color: #dc2626; }
+.count-blue { background: #eff6ff; color: #2563eb; }
+.count-gray { background: #f1f5f9; color: #475569; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─────────────── PANEL 0: PROFIL ─────────────── */
+.panel-pad { padding: 28px 28px; }
+
+.flash-msg {
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 10px; padding: 11px 15px;
+    font-size: 13px; color: #1d4ed8;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 22px;
+}
+
+.section-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .8px; text-transform: uppercase;
+    color: #94a3b8;
+    display: flex; align-items: center; gap: 8px;
+    margin: 24px 0 16px;
+}
+.section-label::after {
+    content: ''; flex: 1; height: 1px; background: #f1f5f9;
+}
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { margin-bottom: 14px; }
+.form-group label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: #374151; margin-bottom: 6px;
+}
+.form-input {
+    width: 100%; padding: 10px 13px;
+    border-radius: 10px; border: 1.5px solid #e2e8f0;
+    font-size: 13px; font-family: inherit; outline: none;
+    color: #0f172a; background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+}
+.form-input:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.08);
+}
+
+.foto-strip {
+    display: flex; align-items: center; gap: 14px;
+    padding: 13px 16px;
+    border: 1.5px dashed #e2e8f0; border-radius: 12px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+    position: relative;
+}
+.foto-strip:hover { border-color: #93c5fd; background: #f8fbff; }
+.foto-strip input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.foto-thumb {
+    width: 50px; height: 50px; border-radius: 10px;
+    object-fit: cover; border: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.foto-thumb-placeholder {
+    width: 50px; height: 50px; border-radius: 10px;
+    background: #eff6ff; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; border: 1px dashed #93c5fd;
+}
+
+.btn-save {
+    background: #2563eb; color: #fff;
+    padding: 10px 24px; border-radius: 10px;
+    border: none; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: background .15s, transform .1s;
+    margin-top: 8px;
+}
+.btn-save:hover { background: #1d4ed8; }
+.btn-save:active { transform: scale(.98); }
+
+/* ─────────────── PANEL 1: DETEKSI ─────────────── */
+.deteksi-list { padding: 0 28px 28px; }
+
+.stat-row {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 12px; margin: 24px 0 24px;
+}
+.stat-mini {
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 14px; padding: 18px 16px;
+    display: flex; align-items: center; gap: 14px;
+}
+.stat-ic {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+}
+.stat-ic.blue  { background: #eff6ff; }
+.stat-ic.red   { background: #fef2f2; }
+.stat-ic.green { background: #f0fdf4; }
+.stat-num  { font-size: 24px; font-weight: 800; line-height: 1; color: #0f172a; }
+.stat-lbl  { font-size: 11px; color: #64748b; margin-top: 3px; font-weight: 500; }
+
+.deteksi-item {
+    display: flex; gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.deteksi-item:last-child { border-bottom: none; }
+
+.d-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0; margin-top: 1px;
+}
+.d-icon.palsu { background: #fef2f2; }
+.d-icon.asli  { background: #f0fdf4; }
+
+.d-body { flex: 1; min-width: 0; }
+.d-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.d-judul { font-size: 13px; font-weight: 600; color: #0f172a; }
+
+.badge-palsu {
+    background: #fef2f2; color: #b91c1c;
+    border: 1px solid #fecaca;
+    font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    display: inline-flex; align-items: center; gap: 3px;
+}
+.badge-asli {
+    background: #f0fdf4; color: #15803d;
+    border: 1px solid #bbf7d0;
+    font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    display: inline-flex; align-items: center; gap: 3px;
+}
+
+.d-meta { font-size: 11.5px; color: #94a3b8; margin-bottom: 7px; }
+
+.skor-bar-wrap { display: flex; align-items: center; gap: 9px; }
+.skor-bar {
+    flex: 1; height: 5px; background: #e2e8f0;
+    border-radius: 99px; overflow: hidden;
+}
+.skor-fill { height: 100%; border-radius: 99px; }
+.fill-palsu { background: #ef4444; }
+.fill-asli  { background: #22c55e; }
+.skor-pct {
+    font-size: 11.5px; font-weight: 700;
+    min-width: 38px; text-align: right;
+}
+
+.teks-prev {
+    font-size: 12px; color: #94a3b8; margin-top: 6px;
+    line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+}
+.teks-prev {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 6px;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: all .2s ease;
+    word-break: break-word;
+}
+
+.teks-prev.expanded {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.btn-lihat-teks {
+    margin-top: 8px;
+    background: none;
+    border: none;
+    padding: 0;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.btn-lihat-teks:hover {
+    text-decoration: underline;
+}
+.btn-detail-teks {
+    margin-top: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all .15s;
+}
+
+.btn-detail-teks:hover {
+    background: #dbeafe;
+}
+
+/* Modal */
+.modal-teks {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.55);
+    backdrop-filter: blur(3px);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-teks.show {
+    display: flex;
+}
+
+.modal-box {
+    width: 100%;
+    max-width: 760px;
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    animation: modalUp .2s ease;
+}
+
+@keyframes modalUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-head {
+    padding: 18px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.modal-close:hover {
+    background: #e2e8f0;
+}
+
+.modal-body {
+    padding: 22px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.modal-text-content {
+    font-size: 13px;
+    line-height: 1.8;
+    color: #334155;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.clickable-preview {
+    cursor: pointer;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    transition: all .15s ease;
+}
+
+.clickable-preview:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+/* ─────────────── PANEL 2: DISKUSI ─────────────── */
+.diskusi-list { padding: 0 28px 28px; }
+
+.post-item {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 14px;
+    padding: 15px 0; border-bottom: 1px solid #f1f5f9;
+}
+.post-item:first-child { padding-top: 22px; }
+.post-item:last-child { border-bottom: none; }
+
+.post-ic {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: #eff6ff; border: 1px solid #dbeafe;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    color: #2563eb; font-size: 14px;
+}
+.post-info { flex: 1; min-width: 0; }
+.post-title a {
+    font-weight: 700; font-size: 13px; color: #0f172a;
+    text-decoration: none; display: block;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.post-title a:hover { color: #2563eb; }
+.post-meta { font-size: 11.5px; color: #94a3b8; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+.post-meta i { font-size: 10px; }
+
+.post-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.act-btn {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; border: 1px solid #e2e8f0;
+    background: #fff; color: #64748b;
+    cursor: pointer; font-size: 13px;
+    text-decoration: none; transition: all .15s;
+}
+.act-btn.edit:hover   { background: #eff6ff; color: #2563eb; border-color: #93c5fd; }
+.act-btn.delete:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+/* ─────────────── EMPTY ─────────────── */
+.empty-state {
+    text-align: center; padding: 56px 24px;
+    color: #94a3b8;
+}
+.empty-state i { font-size: 40px; display: block; margin-bottom: 12px; color: #cbd5e1; }
+.empty-state p { font-size: 14px; margin: 0; }
+.empty-link {
+    color: #2563eb; font-weight: 700;
+    text-decoration: none; display: inline-block;
+    margin-top: 12px; font-size: 13px;
+    padding: 8px 18px; border-radius: 9px;
+    background: #eff6ff; border: 1px solid #bfdbfe;
+}
+.empty-link:hover { background: #dbeafe; }
+
+@media (max-width: 860px) {
+    .pg-inner { grid-template-columns: 1fr; }
+    .sidebar { position: static; display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .stat-row { grid-template-columns: 1fr; }
+}
+
+/* ───────── MODAL HAPUS DISKUSI ───────── */
+
+.modal-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.35);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-overlay.show{
+    display: flex;
+}
+
+.modal-confirm{
+    width: 100%;
+    max-width: 320px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.12);
+    animation: modalMini .15s ease;
+}
+
+@keyframes modalMini{
+    from{
+        opacity: 0;
+        transform: scale(.96);
+    }
+    to{
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.modal-confirm-title{
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.modal-confirm-actions{
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn-modal-batal,
+.btn-modal-hapus{
+    height: 40px;
+    min-width: 95px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .15s;
+    font-family: inherit;
+}
+
+.btn-modal-batal{
+    background: #fff;
+    border: 1px solid #dbe2ea;
+    color: #475569;
+}
+
+.btn-modal-batal:hover{
+    background: #f8fafc;
+}
+
+.btn-modal-hapus{
+    background: #dc2626;
+    color: #fff;
+    border: none;
+}
+
+.btn-modal-hapus:hover{
+    background: #b91c1c;
+}
+/* ─── SELEKSI & HAPUS ─── */
+.deteksi-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    padding: 14px 0 0;
+    margin-bottom: 4px;
+}
+.toolbar-left { display: flex; align-items: center; gap: 10px; }
+
+.cb-all-wrap {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: #374151;
+    cursor: pointer; user-select: none;
+}
+.cb-all-wrap input[type=checkbox] {
+    width: 16px; height: 16px; cursor: pointer;
+    accent-color: #2563eb;
+}
+
+.sel-count {
+    font-size: 12px; color: #2563eb; font-weight: 700;
+    background: #eff6ff; padding: 4px 10px;
+    border-radius: 20px; display: none;
+}
+
+.btn-hapus-pilihan {
+    display: none; align-items: center; gap: 6px;
+    background: #fef2f2; color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 7px 14px; border-radius: 9px;
+    font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: background .15s;
+}
+.btn-hapus-pilihan:hover { background: #fee2e2; }
+.btn-hapus-pilihan.show { display: inline-flex; }
+
+.deteksi-item { position: relative; }
+
+.d-checkbox {
+    display: none;
+    align-items: center;
+    padding-top: 2px; flex-shrink: 0;
+}
+
+/* Tampilkan hanya saat mode seleksi aktif */
+.seleksi-aktif .d-checkbox {
+    display: flex;
+}
+.d-checkbox input[type=checkbox] {
+    width: 16px; height: 16px;
+    accent-color: #2563eb; cursor: pointer;
+}
+
+.deteksi-item.selected {
+    background: #f0f7ff;
+    border-radius: 10px;
+    margin: 0 -8px;
+    padding-left: 8px; padding-right: 8px;
+}
+
+.btn-hapus-item {
+    background: none; border: none;
+    color: #cbd5e1; font-size: 14px;
+    cursor: pointer; padding: 6px;
+    border-radius: 7px; flex-shrink: 0;
+    transition: all .15s; align-self: flex-start;
+    margin-top: 2px;
+}
+.btn-hapus-item:hover { background: #fef2f2; color: #dc2626; }
+
+.btn-pilih-mode {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f8fafc; color: #475569;
+    border: 1px solid #e2e8f0;
+    padding: 7px 14px; border-radius: 9px;
+    font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: all .15s;
+}
+.btn-pilih-mode:hover { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.btn-pilih-mode.aktif { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+</style>
+
+<div class="pg-outer">
+<div class="pg-inner">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="profile-card">
+      <div class="profile-card-top">
+        <div class="avatar-wrap" onclick="document.getElementById('avatarInput').click()">
+          {% if user.foto_profil %}
+            <img src="{{ url_for('static', filename='uploads/profile/' + user.foto_profil) }}"
+                 class="avatar-img" id="avatarPreview">
+          {% else %}
+            <div class="avatar-initial" id="avatarInitial">{{ user.nama_lengkap[0]|upper }}</div>
+            <img src="" class="avatar-img" id="avatarPreview" style="display:none">
+          {% endif %}
+          <div class="avatar-overlay"><i class="bi bi-camera-fill"></i></div>
+          <div class="cam-badge"><i class="bi bi-camera-fill"></i></div>
+        </div>
+      </div>
+
+      <div class="profile-card-body">
+        <div class="profile-name">{{ user.nama_lengkap }}</div>
+        <div class="profile-email">{{ user.email }}</div>
+
+        {% if user.status_verifikasi == 'terverifikasi' %}
+          <span class="status-pill status-verified">
+            <i class="bi bi-shield-check-fill" style="font-size:11px"></i> Terverifikasi
+          </span>
+        {% elif user.status_verifikasi == 'pending' %}
+          <span class="status-pill status-pending">
+            <i class="bi bi-clock-fill" style="font-size:11px"></i> Menunggu Verifikasi
+          </span>
+        {% elif user.status_verifikasi == 'ditolak' %}
+          <span class="status-pill status-rejected">
+            <i class="bi bi-x-circle-fill" style="font-size:11px"></i> Ditolak
+          </span>
+        {% else %}
+          <span class="status-pill status-unverified">
+            <i class="bi bi-person-fill" style="font-size:11px"></i> Belum Diverifikasi
+          </span>
+        {% endif %}
+
+        {% if user.status_verifikasi != 'terverifikasi' %}
+          <br>
+          <a href="{{ url_for('verifikasi') }}" class="verify-link">
+            <i class="bi bi-patch-check" style="font-size:12px"></i> Ajukan Verifikasi
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="sidebar-stats">
+        <div class="sidebar-stat">
+          <div class="ss-num" style="color:#2563eb">{{ total_deteksi }}</div>
+          <div class="ss-lbl">Deteksi</div>
+        </div>
+        <div class="sidebar-stat">
+          <div class="ss-num" style="color:#dc2626">{{ total_palsu }}</div>
+          <div class="ss-lbl">Terindikasi Penipuan</div>
+        </div>
+        <div class="sidebar-stat">
+          <div class="ss-num" style="color:#16a34a">{{ total_asli }}</div>
+          <div class="ss-lbl">Terindikasi Aman</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main>
+    <div class="main-card">
+
+      <!-- Tab Nav -->
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab(0)">
+          <i class="bi bi-person-gear"></i> Edit Profil
+        </button>
+        <button class="tab-btn" onclick="switchTab(1)">
+          <i class="bi bi-cpu"></i> Riwayat Deteksi
+        </button>
+        <button class="tab-btn" onclick="switchTab(2)">
+          <i class="bi bi-chat-dots"></i> Diskusi Saya
+          {% if posts_user %}
+            <span class="tab-count count-gray">{{ posts_user|length }}</span>
+          {% endif %}
+        </button>
+        
+      </div>
+
+      <!-- ── Panel 0: Edit Profil ── -->
+      <div class="tab-panel active" id="panel0">
+        <div class="panel-pad">
+
+          {% with messages = get_flashed_messages() %}
+            {% if messages %}
+              {% for msg in messages %}
+                <div class="flash-msg"><i class="bi bi-info-circle-fill"></i> {{ msg }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form method="POST" enctype="multipart/form-data">
+
+            <div class="section-label">Foto Profil</div>
+            <div class="foto-strip" id="fotoWrap">
+              <input type="file" name="foto" id="avatarInput" accept="image/*" onchange="previewFoto(this)">
+              {% if user.foto_profil %}
+                <img src="{{ url_for('static', filename='uploads/profile/' + user.foto_profil) }}"
+                     class="foto-thumb" id="fotoThumb">
+              {% else %}
+                <div class="foto-thumb-placeholder" id="fotoPlaceholder">
+                  <i class="bi bi-person-fill" style="font-size:20px;color:#93c5fd"></i>
+                </div>
+                <img src="" class="foto-thumb" id="fotoThumb" style="display:none">
+              {% endif %}
+              <div>
+                <div style="font-size:13px;font-weight:700;color:#0f172a">Unggah foto profil</div>
+                <div style="font-size:12px;color:#94a3b8;margin-top:2px">PNG, JPG, WebP · Maks. 2MB</div>
+              </div>
+              <i class="bi bi-cloud-upload" style="margin-left:auto;color:#94a3b8;font-size:18px;pointer-events:none"></i>
+            </div>
+
+            <div class="section-label">Informasi Akun</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input class="form-input" type="text" name="nama"
+                       value="{{ user.nama_lengkap }}" required>
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input class="form-input" type="email" name="email"
+                       value="{{ user.email }}" required>
+              </div>
+            </div>
+
+            <div class="section-label">Sandi</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Kata Sandi Baru
+                  <span style="font-weight:400;color:#94a3b8;margin-left:4px">— kosongkan jika tidak diubah</span>
+                </label>
+                <div style="position:relative">
+                  <input class="form-input" type="password" name="password"
+                        id="pw1" placeholder="Masukkan kata sandi baru"
+                        style="padding-right:40px">
+                  <button type="button" onclick="togPw('pw1','e1')"
+                          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;padding:0">
+                    <i class="bi bi-eye" id="e1"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Konfirmasi Kata Sandi Baru</label>
+                <div style="position:relative">
+                  <input class="form-input" type="password"
+                        id="pw2" placeholder="Ulangi kata sandi baru"
+                        style="padding-right:40px"
+                        oninput="cekKonfirmasi()">
+                  <button type="button" onclick="togPw('pw2','e2')"
+                          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:16px;padding:0">
+                    <i class="bi bi-eye" id="e2"></i>
+                  </button>
+                </div>
+                <div style="font-size:12px;margin-top:5px" id="matchHint"></div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-save">
+              <i class="bi bi-check2-circle"></i> Simpan Perubahan
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── Panel 1: Riwayat Deteksi ── -->
+<div class="tab-panel" id="panel1">
+  <div class="deteksi-list">
+
+    <div class="stat-row">
+      <div class="stat-mini">
+        <div class="stat-ic blue"><i class="bi bi-search" style="color:#2563eb"></i></div>
+        <div>
+          <div class="stat-num">{{ total_deteksi }}</div>
+          <div class="stat-lbl">Total Cek</div>
+        </div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-ic red"><i class="bi bi-exclamation-triangle-fill" style="color:#dc2626"></i></div>
+        <div>
+          <div class="stat-num" style="color:#dc2626">{{ total_palsu }}</div>
+          <div class="stat-lbl">Terindikasi Penipuan</div>
+        </div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-ic green"><i class="bi bi-shield-check-fill" style="color:#16a34a"></i></div>
+        <div>
+          <div class="stat-num" style="color:#16a34a">{{ total_asli }}</div>
+          <div class="stat-lbl">Terindikasi Aman</div>
+        </div>
+      </div>
+    </div>
+
+    {% if riwayat_deteksi %}
+
+      <!-- Toolbar seleksi -->
+<div class="deteksi-toolbar">
+    <div class="toolbar-left">
+        <button type="button" class="btn-pilih-mode" id="btnPilihMode" onclick="toggleModeSeleksi()">
+            <i class="bi bi-check2-square"></i> Pilih
+        </button>
+        <label class="cb-all-wrap" id="cbAllWrap" style="display:none">
+            <input type="checkbox" id="cbAll" onchange="toggleAll(this)">
+            Pilih semua
+        </label>
+        <span class="sel-count" id="selCount">0 dipilih</span>
+    </div>
+    <form id="formHapusMassal"action="/deteksi/hapus-massal"method="POST">
+        <button type="button"class="btn-hapus-pilihan"id="btnHapusPilihan"onclick="konfirmasiHapusMassal()">
+            <i class="bi bi-trash3-fill"></i> Hapus yang dipilih
+        </button>
+    </form>
+</div>
+
+      {% for d in riwayat_deteksi %}
+      <div class="deteksi-item" id="item-{{ d.id }}">
+
+        <!-- Checkbox -->
+        <div class="d-checkbox">
+          <input type="checkbox" class="cb-item"
+                 value="{{ d.id }}"
+                 onchange="updateSeleksi()">
+        </div>
+
+        <div class="d-icon {{ 'palsu' if d.hasil_label == 'PALSU' else 'asli' }}">
+          {% if d.hasil_label == 'PALSU' %}
+            <i class="bi bi-exclamation-triangle-fill" style="color:#dc2626"></i>
+          {% else %}
+            <i class="bi bi-shield-check-fill" style="color:#16a34a"></i>
+          {% endif %}
+        </div>
+
+        <div class="d-body">
+          <div class="d-head">
+            <span class="d-judul">
+              {{ d.teks_lowongan[:60] }}{% if d.teks_lowongan|length > 60 %}...{% endif %}
+            </span>
+            {% if d.hasil_label == 'PALSU' %}
+              <span class="badge-palsu">
+                <i class="bi bi-x-circle-fill" style="font-size:9px"></i> PALSU
+              </span>
+            {% else %}
+              <span class="badge-asli">
+                <i class="bi bi-check-circle-fill" style="font-size:9px"></i> ASLI
+              </span>
+            {% endif %}
+          </div>
+          <div class="d-meta">
+            <i class="bi bi-calendar3" style="font-size:10px"></i>
+            {{ d.tanggal_deteksi.strftime('%d %b %Y, %H:%M') }}
+            {% if d.link_sumber %}
+              &nbsp;·&nbsp;
+              <a href="{{ d.link_sumber }}" target="_blank"
+                 style="color:#2563eb;text-decoration:none">
+                <i class="bi bi-link-45deg"></i> Sumber
+              </a>
+            {% endif %}
+          </div>
+          <div class="skor-bar-wrap">
+            <div class="skor-bar">
+              <div class="skor-fill {{ 'fill-palsu' if d.hasil_label == 'PALSU' else 'fill-asli' }}"
+                   style="width:{{ d.skor_ai }}%"></div>
+            </div>
+            <span class="skor-pct"
+                  style="color:{{ '#dc2626' if d.hasil_label == 'PALSU' else '#16a34a' }}">
+              {{ d.skor_ai }}%
+            </span>
+          </div>
+          <div class="teks-prev clickable-preview"
+            onclick="bukaModalTeks(`{{ d.teks_lowongan|replace('`','\\`')|replace('\n',' ') }}`)">
+            {{ d.teks_lowongan[:160] }}{% if d.teks_lowongan|length > 160 %}...{% endif %}
+        </div>
+
+      </div>
+
+        <!-- Tombol hapus per item -->
+       <form action="{{ url_for('hapus_deteksi', deteksi_id=d.id) }}"
+      method="POST"
+      class="form-hapus-deteksi">
+
+  <button type="button"
+          class="btn-hapus-item"
+          title="Hapus"
+          onclick="bukaModalHapusDeteksi(this.closest('form'))">
+
+      <i class="bi bi-trash3"></i>
+  </button>
+
+</form>
+
+      </div>
+      {% endfor %}
+
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-cpu"></i>
+        <p>Belum ada riwayat deteksi.</p>
+        <a href="{{ url_for('halaman_deteksi') }}" class="empty-link">
+          <i class="bi bi-search"></i> Coba deteksi sekarang
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<div class="modal-teks" id="modalTeks">
+    <div class="modal-box">
+        <div class="modal-head">
+            <div class="modal-title">
+                <i class="bi bi-file-text"></i>
+                Detail Teks Lowongan
+            </div>
+
+            <button class="modal-close" onclick="tutupModalTeks()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="modal-text-content" id="modalTextContent"></div>
+        </div>
+    </div>
+</div>
+
+      <!-- ── Panel 2: Diskusi Saya ── -->
+      <div class="tab-panel" id="panel2">
+        <div class="diskusi-list">
+          {% if posts_user %}
+            {% for p in posts_user %}
+            <div class="post-item">
+              <div class="post-ic"><i class="bi bi-chat-text"></i></div>
+              <div class="post-info">
+                <div class="post-title">
+                  <a href="{{ url_for('detail_forum', post_id=p.id) }}">{{ p.judul_topik }}</a>
+                </div>
+                <div class="post-meta">
+                  <span><i class="bi bi-calendar3"></i> {{ p.tanggal_post.strftime('%d %b %Y') }}</span>
+                  <span><i class="bi bi-eye"></i> {{ p.jumlah_dilihat }} dilihat</span>
+                  <span><i class="bi bi-chat"></i> {{ p.komentar|length }} komentar</span>
+                </div>
+              </div>
+              <div class="post-actions">
+                <a href="{{ url_for('edit_forum', post_id=p.id) }}" class="act-btn edit" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button type="button"
+                    class="act-btn delete"
+                    title="Hapus"
+                    onclick="bukaModalHapusDiskusi('{{ p.id }}', '{{ p.judul_topik|e }}')">
+              <i class="bi bi-trash"></i>
+            </button>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <i class="bi bi-chat-dots"></i>
+              <p>Belum ada postingan diskusi.</p>
+              <a href="{{ url_for('buat_forum') }}" class="empty-link">
+                <i class="bi bi-plus-circle"></i> Mulai diskusi
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+   <!-- POP OUT HAPUS DISKUSI -->
+<div class="modal-overlay" id="modalHapusDiskusi">
+
+    <div class="modal-confirm">
+
+        <div style="font-size:40px;text-align:center;margin-bottom:10px">
+            🗑️
+        </div>
+
+        <div class="modal-confirm-title">
+            Yakin menghapus ini?
+        </div>
+
+        <div style="
+            font-size:13px;
+            color:#64748b;
+            text-align:center;
+            line-height:1.5;
+            margin-bottom:22px;
+        ">
+            Diskusi yang dihapus tidak dapat dikembalikan.
+        </div>
+
+        <div class="modal-confirm-actions">
+
+            <button type="button"
+                    class="btn-modal-batal"
+                    onclick="tutupModalHapusDiskusi()">
+                Batal
+            </button>
+
+            <form method="POST"
+                  id="formHapusDiskusi"
+                  action="">
+                <button type="submit"
+                        class="btn-modal-hapus">
+                    Hapus
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+</div> 
+
+<!-- MODAL HAPUS DETEKSI -->
+<div class="modal-overlay" id="modalHapusDeteksi">
+
+    <div class="modal-confirm">
+
+        <div style="font-size:40px;text-align:center;margin-bottom:10px">
+            🗑️
+        </div>
+
+        <div class="modal-confirm-title">
+            Hapus Riwayat Deteksi?
+        </div>
+
+        <div id="textModalDeteksi"
+             style="
+             font-size:13px;
+             color:#64748b;
+             text-align:center;
+             line-height:1.5;
+             margin-bottom:22px;">
+            Riwayat yang dihapus tidak dapat dikembalikan.
+        </div>
+
+        <div class="modal-confirm-actions">
+
+            <button type="button"
+                    class="btn-modal-batal"
+                    onclick="tutupModalHapusDeteksi()">
+                Batal
+            </button>
+
+            <button type="button"
+                    class="btn-modal-hapus"
+                    id="btnKonfirmasiDeteksi">
+                Hapus
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div class="modal-teks" id="modalTeks">
+    <div class="modal-box">
+        <div class="modal-head">
+            <div class="modal-title">
+                <i class="bi bi-file-text"></i>
+                Detail Teks Lowongan
+            </div>
+
+            <button class="modal-close" onclick="tutupModalTeks()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="modal-text-content" id="modalTextContent"></div>
+        </div>
+<script>
+function switchTab(i) {
+    document.querySelectorAll('.tab-btn').forEach((b,j)  => b.classList.toggle('active', i===j));
+    document.querySelectorAll('.tab-panel').forEach((p,j) => p.classList.toggle('active', i===j));
+}
+
+function previewFoto(input) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const src = e.target.result;
+
+        const initial    = document.getElementById('avatarInitial');
+        const sidePreview = document.getElementById('avatarPreview');
+        if (initial) initial.style.display = 'none';
+        if (sidePreview) { sidePreview.src = src; sidePreview.style.display = 'block'; }
+
+        const thumb       = document.getElementById('fotoThumb');
+        const placeholder = document.getElementById('fotoPlaceholder');
+        if (placeholder) placeholder.style.display = 'none';
+        if (thumb) { thumb.src = src; thumb.style.display = 'block'; }
+
+        const wrap = document.getElementById('fotoWrap');
+        const lbl  = wrap.querySelector('div > div:first-child');
+        const sub  = wrap.querySelector('div > div:last-child');
+        if (lbl) lbl.textContent = input.files[0].name;
+        if (sub) sub.textContent = (input.files[0].size / 1024).toFixed(0) + ' KB · Siap diunggah';
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+if (location.hash === '#deteksi') switchTab(1);
+if (location.hash === '#diskusi') switchTab(2);
+
+function toggleModeSeleksi() {
+    const list = document.querySelector('.deteksi-list');
+    const btn = document.getElementById('btnPilihMode');
+    const cbAllWrap = document.getElementById('cbAllWrap');
+    const aktif = list.classList.toggle('seleksi-aktif');
+
+    if (aktif) {
+        btn.innerHTML = '<i class="bi bi-x-lg"></i> Batal';
+        btn.classList.add('aktif');
+        cbAllWrap.style.display = 'flex';
+    } else {
+        btn.innerHTML = '<i class="bi bi-check2-square"></i> Pilih';
+        btn.classList.remove('aktif');
+        cbAllWrap.style.display = 'none';
+        // reset semua checkbox
+        document.querySelectorAll('.cb-item').forEach(cb => cb.checked = false);
+        document.getElementById('cbAll').checked = false;
+        updateSeleksi();
+    }
+}
+
+function updateSeleksi() {
+    const cbs     = document.querySelectorAll('.cb-item');
+    const checked = document.querySelectorAll('.cb-item:checked');
+    const cbAll   = document.getElementById('cbAll');
+    const count   = document.getElementById('selCount');
+    const btn     = document.getElementById('btnHapusPilihan');
+
+    const n = checked.length;
+    count.textContent = n + ' dipilih';
+    count.style.display = n > 0 ? 'inline-flex' : 'none';
+    btn.classList.toggle('show', n > 0);
+
+    cbs.forEach(cb => {
+        document.getElementById('item-' + cb.value)
+            .classList.toggle('selected', cb.checked);
+    });
+
+    cbAll.indeterminate = n > 0 && n < cbs.length;
+    cbAll.checked = n === cbs.length && cbs.length > 0;
+}
+
+function toggleAll(cbAll) {
+    document.querySelectorAll('.cb-item').forEach(cb => {
+        cb.checked = cbAll.checked;
+    });
+    updateSeleksi();
+}
+
+function konfirmasiHapusMassal() {
+
+    const checked =
+        document.querySelectorAll('.cb-item:checked');
+
+    if (checked.length === 0) return;
+
+    const form =
+        document.getElementById('formHapusMassal');
+
+    form.querySelectorAll(
+        'input[name=ids]'
+    ).forEach(el => el.remove());
+
+    checked.forEach(cb => {
+
+        const inp =
+            document.createElement('input');
+
+        inp.type = 'hidden';
+        inp.name = 'ids';
+        inp.value = cb.value;
+
+        form.appendChild(inp);
+
+    });
+
+    bukaModalHapusDeteksi(
+        form,
+        checked.length
+    );
+}
+function togPw(inputId, iconId) {
+  const inp = document.getElementById(inputId);
+  const ic = document.getElementById(iconId);
+  if (inp.type === 'password') { inp.type = 'text'; ic.className = 'bi bi-eye-slash'; }
+  else { inp.type = 'password'; ic.className = 'bi bi-eye'; }
+}
+
+function cekKonfirmasi() {
+  const p1 = document.getElementById('pw1').value;
+  const p2 = document.getElementById('pw2').value;
+  const hint = document.getElementById('matchHint');
+  if (!p2) { hint.textContent = ''; return; }
+  if (p1 === p2) {
+    hint.innerHTML = '<i class="bi bi-check-circle-fill" style="color:#16a34a"></i> <span style="color:#16a34a">Password cocok</span>';
+  } else {
+    hint.innerHTML = '<i class="bi bi-x-circle-fill" style="color:#dc2626"></i> <span style="color:#dc2626">Password tidak cocok</span>';
+  }
+}
+
+function bukaModalTeks(teks) {
+    document.getElementById('modalTextContent').textContent = teks;
+    document.getElementById('modalTeks').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function tutupModalTeks() {
+    document.getElementById('modalTeks').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+document.getElementById('modalTeks').addEventListener('click', function(e) {
+    if (e.target === this) {
+        tutupModalTeks();
+    }
+});
+
+function bukaModalHapusDiskusi(id, judul) {
+    document.getElementById('formHapusDiskusi').action = '/forum/' + id + '/hapus';
+    document.getElementById('modalHapusDiskusi').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function tutupModalHapusDiskusi() {
+    document.getElementById('modalHapusDiskusi').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+document.getElementById('modalHapusDiskusi').addEventListener('click', function(e) {
+    if (e.target === this) {
+        tutupModalHapusDiskusi();
+    }
+});
+let formTargetDeteksi = null;
+
+function bukaModalHapusDeteksi(form, jumlah=null) {
+
+    formTargetDeteksi = form;
+
+    const text = document.getElementById('textModalDeteksi');
+
+    if (jumlah) {
+        text.textContent =
+            'Yakin menghapus ' +
+            jumlah +
+            ' riwayat deteksi? Data tidak dapat dikembalikan.';
+    } else {
+        text.textContent =
+            'Riwayat deteksi yang dihapus tidak dapat dikembalikan.';
+    }
+
+    document
+        .getElementById('modalHapusDeteksi')
+        .classList.add('show');
+
+    document.body.style.overflow='hidden';
+}
+
+function tutupModalHapusDeteksi() {
+
+    document
+        .getElementById('modalHapusDeteksi')
+        .classList.remove('show');
+
+    document.body.style.overflow='';
+
+    formTargetDeteksi = null;
+}
+
+document
+.getElementById('btnKonfirmasiDeteksi')
+.addEventListener('click', function(){
+
+    if(formTargetDeteksi){
+        formTargetDeteksi.submit();
+    }
+
+});
+
+document
+.getElementById('modalHapusDeteksi')
+.addEventListener('click', function(e){
+
+    if(e.target===this){
+        tutupModalHapusDeteksi();
+    }
+
+});
+</script>
+
+{% endblock %}

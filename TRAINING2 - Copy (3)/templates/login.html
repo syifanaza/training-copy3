@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - JobScamAI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon"type="image/png" href="{{ url_for('static', filename='img/favicon-new.png') }}">
+    <style>
+        /* RESET & BASE */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #1a1a1a;
+            background-color: #f5f7fa;
+        }
+
+        /* LOGIN CONTAINER */
+        .login-container {
+            max-width: 480px;
+            margin: 3rem auto;
+            padding: 0 2rem;
+        }
+
+        /* INFO BOX */
+        .info-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .info-header { display: flex; align-items: center; gap: 10px; margin-bottom: 0.8rem; }
+        .info-icon { color: #2563eb; font-size: 20px; }
+        .info-header h3 { font-size: 15px; font-weight: 600; color: #1e40af; }
+        .info-list { list-style: none; padding-left: 30px; }
+        .info-list li { color: #1e40af; font-size: 14px; margin-bottom: 0.4rem; position: relative; }
+        .info-list li::before { content: "•"; position: absolute; left: -15px; font-weight: bold; }
+
+        /* FORM STYLING */
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e5e7eb;
+        }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 14px; color: #374151; }
+        .input-wrapper { position: relative; }
+        .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 18px; }
+        .form-input { width: 100%; padding: 12px 14px 12px 45px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; transition: all 0.3s; }
+        .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        .form-options { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .remember-me { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4b5563; }
+        .forgot-password { color: #2563eb; text-decoration: none; font-size: 14px; font-weight: 500; }
+
+        .btn-login { width: 100%; background: #2563eb; color: white; padding: 14px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .btn-login:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+
+        .register-link { text-align: center; margin-top: 1.5rem; font-size: 14px; color: #6b7280; }
+        .register-link a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    {% include 'base.html' %}
+
+    <div class="login-container">
+        <div class="info-box">
+            <div class="info-header">
+                <i class="bi bi-info-circle-fill info-icon"></i>
+                <h3>Login diperlukan untuk:</h3>
+            </div>
+            <ul class="info-list">
+                <li>Mengikuti diskusi di Forum</li>
+                <li>Bergabung dengan komunitas</li>
+            </ul>
+        </div>
+
+        <div class="login-card">
+             {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div style="background:#fee2e2; color:#991b1b; padding:10px; border-radius:8px; margin-bottom:15px;">
+          {% for msg in messages %}
+            <p>{{ msg }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <div class="input-wrapper">
+                        <i class="bi bi-envelope input-icon"></i>
+                        <input type="email" name="email" id="email" class="form-input" placeholder="nama@email.com" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="bi bi-lock-fill input-icon"></i>
+                        <!-- Tambahkan maxlength untuk membatasi panjang password -->
+                        <input type="password" name="kata_sandi" id="password" class="form-input" 
+                            placeholder="••••••••" required maxlength="20">
+                        <!-- Tombol toggle mata -->
+                        <i class="bi bi-eye-slash" id="togglePassword" 
+                        style="position:absolute; right:15px; top:50%; transform:translateY(-50%); cursor:pointer; color:#9ca3af;"></i>
+                    </div>
+                </div>
+
+               <div class="form-options">
+                    <a href="{{ url_for('lupa_password') }}" class="forgot-password">
+                        Lupa password?
+                    </a>
+                </div>
+
+                <button type="submit" class="btn-login">Masuk Sekarang</button>
+
+                <div class="register-link">
+                    Belum punya akun? <a href="{{ url_for('register') }}">Daftar sekarang</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>
+
+<script>
+    const togglePassword = document.querySelector('#togglePassword');
+    const password = document.querySelector('#password');
+
+    togglePassword.addEventListener('click', function (e) {
+        const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+        password.setAttribute('type', type);
+        this.classList.toggle('bi-eye');
+        this.classList.toggle('bi-eye-slash');
+    });
+</script>
